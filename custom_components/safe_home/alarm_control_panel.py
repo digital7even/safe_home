@@ -18,6 +18,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from . import SafeHomeConfigEntry
 from .const import (
     CONF_CODE_ARM_REQUIRED,
+    CONF_SIREN_TIME_ENABLED,
     DOMAIN,
     MODE_AWAY,
     MODE_NIGHT,
@@ -62,6 +63,9 @@ class SafeHomeAlarmPanel(SafeHomeEntity, AlarmControlPanelEntity):
         | AlarmControlPanelEntityFeature.TRIGGER
     )
 
+    # Große, sich oft ändernde Attribute nicht in der Datenbank speichern
+    _unrecorded_attributes = frozenset({"events", "reports", "entity_names", "sensor_names", "next_event", "vacation"})
+
     def __init__(self, controller) -> None:
         super().__init__(controller, "alarm")
 
@@ -100,6 +104,7 @@ class SafeHomeAlarmPanel(SafeHomeEntity, AlarmControlPanelEntity):
         entry_id = c.entry.entry_id
         auto_entity = registry.async_get_entity_id("switch", DOMAIN, f"{entry_id}_auto_mode")
         night_entity = registry.async_get_entity_id("switch", DOMAIN, f"{entry_id}_night_auto")
+        vacation_entity = registry.async_get_entity_id("switch", DOMAIN, f"{entry_id}_vacation")
         return {
             "mode": c.active_mode or "disarmed",
             "mode_label": c.mode_label,
@@ -120,9 +125,16 @@ class SafeHomeAlarmPanel(SafeHomeEntity, AlarmControlPanelEntity):
                 for zid, z in c.zones.items()
             ],
             "siren_active": c.siren_active,
+            # Zeitfenster für den akustischen Alarm (z. B. für den Warnton der Android-App)
+            "siren_window": {
+                "enabled": bool(c.opt(CONF_SIREN_TIME_ENABLED)),
+                "start": c.siren_window()[0].strftime("%H:%M"),
+                "end": c.siren_window()[1].strftime("%H:%M"),
+            },
             "silence_code_required": c.silence_code_required,
             "ui_theme": c.opt("ui_theme") or "safe_home",
             "sensor_names": c.sensor_names(),
+            "entity_names": c.entity_names(),
             "battery_low": [{"entity": e, "level": lvl} for e, lvl in sorted(c.battery_low.items())],
             "week_active": c.week_active(),
             "code_locked_until": c.code_locked_until.isoformat() if c.code_locked else None,
@@ -139,7 +151,12 @@ class SafeHomeAlarmPanel(SafeHomeEntity, AlarmControlPanelEntity):
             "night_auto": c.night_auto,
             "auto_mode_entity": auto_entity,
             "night_auto_entity": night_entity,
+            "vacation_entity": vacation_entity,
             "events": list(reversed(list(c.events)))[:15],
+            # „Was passiert als Nächstes?“, Alarmberichte (letzte zehn) und Urlaubsmodus
+            "next_event": c.next_event(),
+            "reports": c.reports.summary(),
+            "vacation": c.vacation.attributes(),
             "integration": "safe_home",
             "version": VERSION,
         }

@@ -3,7 +3,7 @@
  * Mit ❤️ entwickelt in Deutschland von Digital7even
  * https://github.com/digital7even
  */
-const SH_VERSION = "1.23.0";
+const SH_VERSION = "1.27.0";
 // Build-Kennung aus der Lade-URL (zeigt, ob die aktuelle Datei wirklich geladen wurde)
 const SH_BUILD = (() => {
   try {
@@ -294,6 +294,10 @@ const SH_EN = {
   "Safe Home – Custom": "Safe Home – Custom",
   "Vollbild für Smartphone oder Tablet mit Personen, Wetter, Raumklima, Rollos, Licht, Szenen, Kameras, Kraftstoffpreisen und eigenen Widgets – alles einzeln zuschaltbar.":
     "Full screen for smartphone or tablet with people, weather, room climate, covers, lights, scenes, cameras, fuel prices and custom widgets – each one can be switched on individually.",
+  "Als Nächstes": "Next",
+  "Urlaub": "Vacation",
+  "Simuliert Anwesenheit": "Simulating presence",
+  "An – wirkt, wenn scharf": "On – active when armed",
 };
 function T(de, vars) {
   let s = SH_LANG === "de" ? de : SH_EN[de] ?? de;
@@ -312,6 +316,7 @@ const ICONS = {
   door: '<path d="M6 21V3h12v18"/><path d="M3 21h18"/><circle cx="14.5" cy="12" r=".6" fill="currentColor"/>',
   check: '<circle cx="12" cy="12" r="9"/><path d="m8 12.2 2.8 2.8L16 9.5"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>',
+  palm: '<path d="M12 21v-9"/><path d="M12 12c-1-3-4-5-8-4 2 1 4 2 4 4"/><path d="M12 12c1-3 4-5 8-4-2 1-4 2-4 4"/><path d="M12 12c0-3-1-6-4-8 3 0 5 2 5 4"/><path d="M8 21h8"/>',
   person: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
   warn: '<path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.2M12 17.2v.3"/>',
   bypass: '<path d="M4 12h5M15 12h5"/><path d="M9 12a3 3 0 0 1 6 0"/><circle cx="12" cy="12" r="9"/>',
@@ -589,6 +594,11 @@ header{position:relative; display:flex; align-items:center; gap:12px}
 .mode.active.m-night{background:linear-gradient(150deg,#8b5cf6,#4c1d95); box-shadow:0 6px 18px rgba(139,92,246,.35)}
 .mode.active .mode-ic{background:rgba(255,255,255,.18)}
 .alarm-actions{display:flex; gap:10px; margin-bottom:12px}
+.next-line{display:flex; align-items:center; gap:8px; margin:-2px 0 12px; padding:9px 12px; border-radius:12px; background:var(--sh-surface, rgba(255,255,255,.06)); border:1px solid var(--sh-line, rgba(160,190,255,.16)); font-size:.84rem; min-width:0}
+.next-line svg{width:16px; height:16px; flex:none; opacity:.8}
+.next-line span{font-size:.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.8px; opacity:.65; flex:none}
+.next-line b{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.autorow.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .big{all:unset; box-sizing:border-box; cursor:pointer; flex:1; display:flex; justify-content:center; align-items:center; gap:8px; padding:13px; border-radius:14px; font-weight:700; font-size:.95rem}
 .big.solid{background:#fff; color:#0b2463}
 .big.ghost{background:rgba(239,41,69,.18); color:#ffd2d8; border:1px solid rgba(239,41,69,.5)}
@@ -736,6 +746,8 @@ ha-card.l-square{aspect-ratio:1/1; padding:0; container-type:size; display:flex;
 .l-square .sq-txt b{font-size:7.5cqw; font-weight:800; color:var(--tone); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .l-square .sq-txt small{font-size:4.2cqw; color:var(--sh-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .l-square .sq-txt .count{color:var(--sh-text); font-weight:800}
+.l-square .sq-mute{all:unset; box-sizing:border-box; cursor:pointer; flex:none; display:grid; place-items:center; width:13cqw; height:13cqw; border-radius:3.5cqw; background:rgba(239,41,69,.25); color:#ffd2d8; border:.4cqw solid rgba(239,41,69,.6)}
+.l-square .sq-mute .ic{width:7.5cqw; height:7.5cqw}
 .l-square .sq-dot{flex:none; width:4cqw; height:4cqw; border-radius:50%; background:var(--tone); box-shadow:0 0 3cqw var(--tone)}
 .l-square .sq-ring{flex:none; width:9cqw; height:9cqw; border-radius:50%; background:conic-gradient(var(--tone) calc(var(--p) * 1%), rgba(255,255,255,.1) 0); -webkit-mask:radial-gradient(circle,transparent 55%,#000 57%); mask:radial-gradient(circle,transparent 55%,#000 57%)}
 .l-square .sq-mid{flex:1; min-height:0; display:grid; place-items:center; padding:2cqw 0; position:relative}
@@ -836,6 +848,7 @@ ha-card.l-tablet{padding:22px 22px 14px}
 .tb-box .section{margin-top:0}
 .tb-box .autorow{margin-top:0}
 @container sh (min-width:680px){ .l-tablet .autorow{grid-template-columns:1fr} }
+@container sh (max-width:420px){ .autorow.three{grid-template-columns:1fr 1fr} .autorow.three .tog:last-child{grid-column:1 / -1} }
 .tb-main{justify-content:flex-start}
 .l-tablet .hero{margin:4px 0 0; gap:24px}
 .l-tablet .ring{width:150px; height:150px}
@@ -1555,7 +1568,7 @@ class SafeHomeCard extends HTMLElement {
         <div class="sq-head">
           <img class="sq-logo" src="${this._logo()}" alt="">
           <div class="sq-txt"><b>${esc(info.label)}</b><small>${showRing ? `${esc(sub)} <span class="count">${rem}s</span>` : esc(title)}</small></div>
-          ${showRing ? `<i class="sq-ring" style="--p:${ringPct}"></i>` : `<i class="sq-dot"></i>`}
+          ${a.siren_active ? `<button class="sq-mute" data-action="silence" title="${T("Sirene stumm")}" aria-label="${T("Sirene stumm")}">${icon("mute")}</button>` : showRing ? `<i class="sq-ring" style="--p:${ringPct}"></i>` : `<i class="sq-dot"></i>`}
         </div>
         <div class="sq-mid ${swipe ? "swipe" : ""}">${mid}</div>
         <div class="sq-modes">
@@ -1717,14 +1730,21 @@ class SafeHomeCard extends HTMLElement {
           }</span>`;
         })
         .join("");
+      const vacOn = a.vacation_entity ? this._hass.states[a.vacation_entity]?.state === "on" : !!a.vacation?.enabled;
+      const vacHtml = a.vacation_entity && (vacOn || (a.vacation?.lights || []).length || (a.vacation?.covers || []).length)
+        ? `<button class="tog ${vacOn ? "on" : ""}" data-toggle="${esc(a.vacation_entity)}">
+            ${icon("palm")}<span><b>${T("Urlaub")}</b><small>${vacOn ? (a.vacation?.active ? T("Simuliert Anwesenheit") : T("An – wirkt, wenn scharf")) : T("Aus")}</small></span><i class="sw"></i>
+          </button>`
+        : "";
       autoHtml = `
-        <div class="autorow">
+        <div class="autorow ${vacHtml ? "three" : ""}">
           <button class="tog ${autoOn ? "on" : ""}" data-toggle="${esc(a.auto_mode_entity || "")}">
             ${icon("pin")}<span><b>${T("Anwesenheit")}</b><small>${autoOn ? T("Automatik an") : T("Automatik aus")}</small></span><i class="sw"></i>
           </button>
           <button class="tog ${nightOn ? "on" : ""}" data-toggle="${esc(a.night_auto_entity || "")}">
             ${icon("night")}<span><b>${T("Nachtzeit")}</b><small>${a.week_active && nightOn ? T("Pausiert (Wochenplan)") : nightOn ? T("Zeitplan an") : T("Zeitplan aus")}</small></span><i class="sw"></i>
           </button>
+          ${vacHtml}
         </div>
         ${persons.length ? `<div class="people">${ppl}<span class="muted">${T("{n} von {m} zuhause", { n: a.people_home ?? 0, m: persons.length })}</span></div>` : ""}`;
     }
@@ -1749,6 +1769,10 @@ class SafeHomeCard extends HTMLElement {
         </div>`;
     }
 
+    // Was passiert als Nächstes?
+    const nx = a.next_event;
+    const nextHtml = cfg.show_next !== false && st && nx && nx.text ? `<div class="next-line">${icon("clock")}<span>${T("Als Nächstes")}</span><b>${esc(nx.text)}</b></div>` : "";
+
     // Alarm-Aktionen
     const alarmActions =
       state === "triggered"
@@ -1756,6 +1780,8 @@ class SafeHomeCard extends HTMLElement {
             ${a.siren_active ? `<button class="big ghost" data-action="silence">${icon("mute")} ${T("Sirene stumm")}</button>` : ""}
             <button class="big solid" data-action="disarm">${icon("home")} ${T("Entschärfen")}</button>
           </div>`
+        : a.siren_active
+        ? `<div class="alarm-actions"><button class="big ghost" data-action="silence">${icon("mute")} ${T("Sirene stumm")}</button></div>`
         : state === "pending"
         ? `<div class="alarm-actions"><button class="big solid" data-action="disarm">${icon("home")} ${T("Jetzt entschärfen")}</button></div>`
         : state === "arming"
@@ -1868,7 +1894,7 @@ class SafeHomeCard extends HTMLElement {
             <div class="c-title"><img class="c-logo" src="${this._logo()}" alt="">${esc(title)}</div>
             <div class="c-state">${esc(info.label)}<span class="c-sub">${esc(sub)}${showRing ? ` <span class="count">${rem}s</span>` : ""}</span></div>
           </div>
-          ${state === "triggered" && a.siren_active ? `<button class="c-mute" data-action="silence" aria-label="${T("Sirene stumm")}">${icon("mute")}</button>` : ""}
+          ${a.siren_active ? `<button class="c-mute" data-action="silence" aria-label="${T("Sirene stumm")}">${icon("mute")}</button>` : ""}
           ${state === "arming" ? `<button class="c-mute c-skip" data-action="skipdelay" title="${T("Sofort scharf schalten")}" aria-label="${T("Sofort scharf schalten")}">${icon("check")}</button>` : ""}
           ${zDots}
         </div>
@@ -1887,6 +1913,7 @@ class SafeHomeCard extends HTMLElement {
           <section class="tb-col tb-main">
             ${heroHtml}
             ${alarmActions}
+            ${nextHtml}
             ${modesHtml}
             ${panicHtml}
           </section>
@@ -1903,6 +1930,7 @@ class SafeHomeCard extends HTMLElement {
         ${zBanner}
         ${heroHtml}
         ${alarmActions}
+        ${nextHtml}
         ${modesHtml}
         ${zInline}
         ${autoHtml}

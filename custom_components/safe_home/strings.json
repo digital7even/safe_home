@@ -3,72 +3,53 @@
   "config": {
     "step": {
       "user": {
-        "title": "Set up Safe Home",
-        "description": "Welcome to Safe Home. Made with ❤️ in Germany by Digital7even.",
+        "title": "1/5 · Which sensors?",
+        "description": "Welcome to Safe Home – your alarm system for Home Assistant. Five short questions; everything else can be set later on the Safe Home page in the sidebar.",
         "data": {
-          "name": "Name",
-          "code": "PIN code (optional, min. 4 characters)",
-          "code_arm_required": "Require PIN for arming",
-          "notify_wrong_code": "Notify on wrong PIN"
+          "name": "Name of the alarm system",
+          "away_sensors": "Which doors, windows and motion sensors should be monitored?",
+          "night_sensors": "Which of them also at night? (empty = all)",
+          "delayed_sensors": "Which door do you come home through? (entry delay)"
         }
       },
-      "sensors": {
-        "title": "Sensors",
-        "description": "Choose which motion and door/window sensors are monitored in each mode.",
+      "outputs": {
+        "title": "2/5 · What should happen on alarm?",
+        "description": "Siren and light on site. Both are optional.",
         "data": {
-          "away_sensors": "Sensors for Away",
-          "night_sensors": "Sensors for Night",
-          "delayed_sensors": "Sensors with entry delay (e.g. front door)",
-          "open_sensor_policy": "Open sensors when arming",
-          "tamper_notify": "Notify when a sensor becomes unavailable"
+          "sirens": "Sirens",
+          "alarm_lights": "Alarm light (turns red)"
         }
       },
-      "delays": {
-        "title": "Delays",
-        "description": "Times in seconds.",
+      "notify": {
+        "title": "3/5 · Who gets notified?",
+        "description": "Push notifications to phones with the Home Assistant app. WhatsApp, announcements and which message goes where can be set later in the “Notifications” table.",
         "data": {
-          "exit_delay_away": "Exit delay Away",
-          "entry_delay_away": "Entry delay Away",
-          "exit_delay_night": "Exit delay Night",
-          "entry_delay_night": "Entry delay Night",
-          "trigger_time": "Alarm duration – how long the alarm stays active, 0 = until disarmed",
-          "siren_duration": "Audible alarm duration (siren), 0 = whole alarm duration",
-          "rearm_after_trigger": "Re-arm after alarm duration"
-        }
-      },
-      "actions": {
-        "title": "Alarm actions",
-        "description": "What should happen when Safe Home triggers?",
-        "data": {
-          "sirens": "Sirens / sounders",
-          "alarm_lights": "Alarm lights (turned on red)",
-          "notify_services": "Notification services",
-          "notify_state_changes": "Notify on arm/disarm",
-          "critical_notifications": "Send alarm as critical notification",
-          "notification_disarm_action": "'Disarm' button in alarm notification",
-          "cameras": "Cameras (snapshot in notification)",
-          "tts_entity": "Text-to-speech entity",
-          "media_players": "Speakers for announcements"
+          "notify_services": "Phones",
+          "critical_notifications": "Alarm rings even on silent (critical notification)"
         }
       },
       "automation": {
-        "title": "Automation",
-        "description": "Safe Home arms and disarms itself based on your persons' home zone.",
+        "title": "4/5 · Arm automatically?",
+        "description": "Safe Home can arm and disarm itself based on your people's presence – and switch to night mode at night.",
         "data": {
-          "persons": "Persons for presence automation",
-          "auto_arm": "Arm automatically when everyone leaves",
-          "auto_arm_delay": "Delay before auto-arming",
-          "auto_disarm": "Disarm automatically when someone arrives",
-          "night_auto": "Activate night mode on schedule",
-          "night_start": "Night mode start",
-          "night_end": "Night mode end",
-          "night_only_when_home": "Night mode only if someone is home – otherwise Away"
+          "persons": "People",
+          "auto_mode_initial": "Arm automatically when everyone has left – and disarm when someone comes home",
+          "night_auto": "Night mode automatically at night",
+          "night_start": "Night from",
+          "night_end": "Night until"
+        }
+      },
+      "pin": {
+        "title": "5/5 · PIN?",
+        "description": "With a PIN only those who know it can disarm. Personal and guest PINs can be added later on the Safe Home page.",
+        "data": {
+          "code": "PIN (optional, at least 4 characters)"
         }
       }
     },
     "error": {
-      "code_too_short": "PIN must be at least 4 characters.",
-      "no_sensors": "Select at least one sensor for Away or Night."
+      "code_too_short": "The PIN must be at least 4 characters long.",
+      "no_sensors": "Please select at least one sensor."
     },
     "abort": {}
   },
@@ -76,81 +57,59 @@
     "step": {
       "init": {
         "title": "Safe Home",
-        "description": "What do you want to change?",
+        "description": "The five setup questions. All other settings are on the Safe Home page in the sidebar.",
         "menu_options": {
-          "sensors": "Sensors",
-          "delays": "Delays",
-          "actions": "Alarm actions",
-          "automation": "Automation",
-          "security": "Security / PIN"
+          "sensors": "1 · Sensors",
+          "outputs": "2 · Siren & light",
+          "notify": "3 · Notifications",
+          "automation": "4 · Automation",
+          "pin": "5 · PIN"
         }
       },
       "sensors": {
-        "title": "Sensors",
-        "description": "Choose which motion and door/window sensors are monitored in each mode.",
+        "title": "Which sensors?",
+        "description": "Further areas (sub-areas) can be added on the Safe Home page.",
         "data": {
-          "away_sensors": "Sensors for Away",
-          "night_sensors": "Sensors for Night",
-          "delayed_sensors": "Sensors with entry delay (e.g. front door)",
-          "open_sensor_policy": "Open sensors when arming",
-          "tamper_notify": "Notify when a sensor becomes unavailable"
+          "away_sensors": "Which doors, windows and motion sensors should be monitored?",
+          "night_sensors": "Which of them also at night? (empty = all)",
+          "delayed_sensors": "Which door do you come home through? (entry delay)"
         }
       },
-      "delays": {
-        "title": "Delays",
-        "description": "Times in seconds.",
+      "outputs": {
+        "title": "What should happen on alarm?",
         "data": {
-          "exit_delay_away": "Exit delay Away",
-          "entry_delay_away": "Entry delay Away",
-          "exit_delay_night": "Exit delay Night",
-          "entry_delay_night": "Entry delay Night",
-          "trigger_time": "Alarm duration – how long the alarm stays active, 0 = until disarmed",
-          "siren_duration": "Audible alarm duration (siren), 0 = whole alarm duration",
-          "rearm_after_trigger": "Re-arm after alarm duration"
+          "sirens": "Sirens",
+          "alarm_lights": "Alarm light (turns red)"
         }
       },
-      "actions": {
-        "title": "Alarm actions",
-        "description": "What should happen when Safe Home triggers?",
+      "notify": {
+        "title": "Who gets notified?",
+        "description": "Which message goes to which phone is set in the “Notifications” table on the Safe Home page.",
         "data": {
-          "sirens": "Sirens / sounders",
-          "alarm_lights": "Alarm lights (turned on red)",
-          "notify_services": "Notification services",
-          "notify_state_changes": "Notify on arm/disarm",
-          "critical_notifications": "Send alarm as critical notification",
-          "notification_disarm_action": "'Disarm' button in alarm notification",
-          "cameras": "Cameras (snapshot in notification)",
-          "tts_entity": "Text-to-speech entity",
-          "media_players": "Speakers for announcements"
+          "notify_services": "Phones",
+          "critical_notifications": "Alarm rings even on silent (critical notification)"
         }
       },
       "automation": {
-        "title": "Automation",
-        "description": "Safe Home arms and disarms itself based on your persons' home zone.",
+        "title": "Arm automatically?",
         "data": {
-          "persons": "Persons for presence automation",
-          "auto_arm": "Arm automatically when everyone leaves",
-          "auto_arm_delay": "Delay before auto-arming",
-          "auto_disarm": "Disarm automatically when someone arrives",
-          "night_auto": "Activate night mode on schedule",
-          "night_start": "Night mode start",
-          "night_end": "Night mode end",
-          "night_only_when_home": "Night mode only if someone is home – otherwise Away"
+          "persons": "People",
+          "auto_mode_initial": "Arm automatically when everyone has left – and disarm when someone comes home",
+          "night_auto": "Night mode automatically at night",
+          "night_start": "Night from",
+          "night_end": "Night until"
         }
       },
-      "security": {
-        "title": "Security",
-        "description": "PIN code for dashboard use.",
+      "pin": {
+        "title": "PIN",
         "data": {
-          "code": "PIN code (optional, min. 4 characters)",
-          "code_arm_required": "Require PIN for arming",
-          "notify_wrong_code": "Notify on wrong PIN"
+          "code": "PIN (optional, at least 4 characters)"
         }
       }
     },
     "error": {
-      "code_too_short": "PIN must be at least 4 characters.",
-      "no_sensors": "Select at least one sensor for Away or Night."
+      "code_too_short": "The PIN must be at least 4 characters long.",
+      "no_sensors": "Please select at least one sensor."
     }
   },
   "selector": {
@@ -180,6 +139,9 @@
       },
       "night_auto": {
         "name": "Night automation"
+      },
+      "vacation": {
+        "name": "Vacation mode"
       }
     },
     "sensor": {

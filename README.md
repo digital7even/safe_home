@@ -9,7 +9,7 @@ Arms and disarms itself, alerts you on every channel – and looks good doing it
 <p align="center">
   <img src="https://img.shields.io/badge/HACS-Custom-0b2463?style=for-the-badge" alt="HACS">
   <img src="https://img.shields.io/badge/Home%20Assistant-2024.12%2B-0b2463?style=for-the-badge" alt="HA">
-  <img src="https://img.shields.io/badge/Version-1.23.0-e8213b?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/Version-1.27.0-e8213b?style=for-the-badge" alt="Version">
 </p>
 
 <p align="center"><b>English</b> · <a href="README.de.md">Deutsch</a> · <a href="CHANGELOG.md">Release notes</a></p>
@@ -28,11 +28,13 @@ Safe Home turns your door, window and motion sensors into a full alarm system. I
 |---|---|
 | 🤖 **Autonomous** | Armed when everyone has left. Disarmed when someone comes home. Night mode by time – depending on who is home. Or a fixed weekly schedule. |
 | 🚨 **Alarm on every channel** | Sirens, red alarm lights, critical push with camera snapshot and disarm button, announcement (Alexa too), WhatsApp with escalation. |
-| ✍️ **Your wording** | Every push, WhatsApp and spoken message can be written freely – with placeholders and live preview. Plus custom names for every sensor. |
-| 🏠 **Partitions & household** | Up to 3 partitions (garage, garden shed …) and household sensors such as water sensors – independent of the alarm system. |
+| 📋 **Notifications as a table** | Which message goes to which phone, via WhatsApp or as an announcement is set in one table – and you edit the wording right in the cell. |
+| 🏠 **Partitions & household** | Any number of partitions (garage, garden shed …) – a sensor may belong to several areas – plus household sensors such as water sensors. |
+| 🧾 **Alarm reports & dry run** | A report for every alarm (the last 10 are kept). A dry run without siren shows whether every step works. |
+| 🌴 **Vacation mode** | Lights turn on and off randomly in the evening, blinds move – while the system is armed. |
 | 🔐 **PINs for everyone** | One PIN per user, guest PINs with a validity period, PIN per area, lock after wrong attempts. |
 | 📱 **Six dashboard cards** | Standard, compact, tablet, square, badge and a full-screen card with weather, climate, covers, lights, cameras and more. During an alarm the whole card turns red. |
-| ⚙️ **Dedicated settings page** | Tidy, with summaries, live preview, function test and recommendations. |
+| ⚙️ **Dedicated settings page** | *Simple* shows only the important decisions, *All settings* everything else. Deviations from the default are marked. Plus "What happens next?", function test and recommendations. |
 | 🎨 **Two designs** | The Safe Home look or your Home Assistant theme – plus a matching HA theme "Safe Home" for the whole system. |
 
 ## Gallery
@@ -45,7 +47,7 @@ Safe Home turns your door, window and motion sensors into a full alarm system. I
 |---|---|
 | <img src="docs/preview-alarm.jpg" width="420" alt="Cards during an alarm"> | <img src="docs/preview-tablet.jpg" width="520" alt="Tablet card"> |
 
-| Settings page | Texts & templates | Smartphone |
+| Settings page | Texts (version 1.22) | Smartphone |
 |---|---|---|
 | <img src="docs/panel-overview.jpg" width="330" alt="Overview"> | <img src="docs/panel-templates.jpg" width="330" alt="Texts and templates"> | <img src="docs/panel-mobile.jpg" width="150" alt="Settings on a smartphone"> |
 
@@ -53,9 +55,9 @@ Safe Home turns your door, window and motion sensors into a full alarm system. I
 
 - [Installation & first steps](#installation--first-steps)
 - [The Safe Home page](#the-safe-home-page)
-- [Modes & automation](#modes--automation) – [Day and night automation](#day-and-night-automation), [Weekly schedule](#weekly-schedule), [Delays & alarm duration](#delays--alarm-duration)
+- [Modes & automation](#modes--automation) – [Day and night automation](#day-and-night-automation), [Weekly schedule](#weekly-schedule), [Vacation mode](#vacation-mode), [Delays & alarm duration](#delays--alarm-duration)
 - [Sensors](#sensors) – [Type & announcements](#sensor-type--announcements), [Partitions](#partitions), [Household](#household-eg-water-sensors), [Batteries](#battery-monitoring)
-- [When an alarm goes off](#when-an-alarm-goes-off) – [Siren](#audible-alarm), [Push](#push-notifications), [Announcements & Alexa](#announcements--alexa), [WhatsApp](#whatsapp-textmebot), [Texts & templates](#texts--templates), [Function test](#function-test--triggering-an-alarm-from-a-sensor)
+- [When an alarm goes off](#when-an-alarm-goes-off) – [Siren](#audible-alarm), [Push](#push-notifications), [Announcements & Alexa](#announcements--alexa), [WhatsApp](#whatsapp-textmebot), [Notifications & texts](#notifications--texts), [Alarm reports](#alarm-reports), [Function test & dry run](#function-test-dry-run--triggering-an-alarm-from-a-sensor)
 - [PINs & security](#pins--security)
 - [Dashboard cards](#dashboard-cards)
 - [Designs](#designs)
@@ -77,13 +79,21 @@ Copy the folder `custom_components/safe_home` to `config/custom_components/safe_
 > The dashboard cards are loaded and registered as a dashboard resource automatically – nothing to add by hand. After an update, clear the browser cache or reload the app if needed.
 
 ### Ready in five minutes
-The setup wizard asks for the essentials (name & PIN, sensors, delays, actions, automation). Everything else is configured afterwards in the sidebar under **Safe Home**:
+Setup asks **five questions**:
+
+1. Which sensors?
+2. Which siren and which light?
+3. Who gets notified?
+4. Arm automatically?
+5. PIN?
+
+*Configure* under *Settings → Devices & services* later shows the same five questions. Everything else is configured in the sidebar under **Safe Home**:
 
 1. **Areas & sensors** – *Add suggestions* takes over door, window and motion sensors in one click. Per sensor: *Away*, *Night*, *Delayed*.
-2. **Alarm actions** – choose a siren and tick your smartphone (Companion App) for push messages.
+2. **Alarm actions → Notifications** – tick in the table which message goes where.
 3. **Automation** – pick the people for the home zone and set the night-mode times.
 4. **Security** – create a PIN for yourself.
-5. **Overview → Function test** – trigger a real alarm from a sensor once and check that everything arrives.
+5. **Overview → Function test → Dry run** – play through an alarm once without the siren and check that every step works.
 
 **Tip:** front door with *entry delay*, motion sensors **without** – you can disarm when coming home, while a break-in through a window triggers immediately.
 
@@ -95,17 +105,19 @@ After installation, **Safe Home** appears in the sidebar (administrators only). 
 
 | Tab | Content |
 |---|---|
-| **Overview** | Key figures, recommendations for gaps in the configuration, control of the system, **Log** (latest 5 events, all 30 on request, filterable) and **Function test** |
-| **Areas & sensors** | Name of the system and up to 3 **partitions**, **Monitored sensors** (type, area, modes, custom name), **Delays** as a table with live timeline, **Monitoring** (open/unavailable sensors, batteries) |
-| **Alarm actions** | **Siren & lights**, **Notifications**, **Announcements**, **WhatsApp**, **Texts & templates** |
-| **Automation** | **Presence detection**, **Weekly schedule**, **Night mode** and – expandable – *How does the automation work?* |
-| **Household** | Household sensors, **Notify via** push / WhatsApp / announcement, all clear |
+| **Overview** | Key figures, **Next**, recommendations for gaps in the configuration, control of the system, **Recent alarms** (reports), **Log** (latest 5 events, all 30 on request, filterable) and **Function test** with **dry run** |
+| **Areas & sensors** | **Main area** and any number of **partitions** – each as its own coloured block with its sensors, **Monitored sensors** (type, areas, modes, custom name), **Delays** as a table with live timeline, **Monitoring** (open sensors, batteries) |
+| **Alarm actions** | **Siren & lights**, **Notifications** (table events × channels with texts), **Announcements**, **WhatsApp** |
+| **Automation** | **Presence detection**, **Weekly schedule**, **Night mode**, **Vacation mode** and – expandable – *How does the automation work?* |
+| **Household** | Household sensors (where they report is set in the notification table) |
 | **Security** | **PIN entry** and **Manage PINs** |
 | **Info** (ⓘ top right) | **Display**, Android widget, dashboard resource status, version, links |
 
 **Tidy despite many options:**
+- **Simple / All settings:** The switch at the top right shows in *Simple* mode (default) only the decisions everyone has to make. *All settings* shows everything. Every setting that differs from the default has a dot, with *"Default: …"* and a reset button below it. If changed settings are hidden in simple mode, the switch shows e.g. *"3 changed"*.
+- **Next:** The overview shows the next planned step, e.g. *"22:30 → Night (schedule)"* or *"Everyone left → 17:58 Away"*. The same line is on the *Standard* and *Tablet* cards.
 - **Summary:** collapsed, each section shows what is set – e.g. *"1 siren · Away + Night · Alarm 3 min"* or *"WhatsApp – Off"*.
-- **Advanced:** rarely used settings sit behind the *Advanced* link in their section (e.g. siren time window, camera snapshot, PIN lock).
+- **Advanced:** in *All settings*, rarely used settings sit behind the *Advanced* link in their section (e.g. siren time window, camera snapshot, PIN lock).
 - **Info → Display** (per browser/device): *Expand settings by default*, *Hide sub-options of disabled features* (default: on – settings of a switched-off feature stay hidden until you switch it on) and *Use Home Assistant theme* (Beta).
 
 Changes only apply after **Save** – the bar appears at the bottom automatically. Safe Home validates everything first and highlights errors. With several instances, pick one at the top right.
@@ -147,6 +159,13 @@ Switch modes on any card, via a service – or let Safe Home do it. The **home-z
 - **Away chosen by hand** is never overridden by the automation.
 - On the page, *Automation → How does the automation work?* shows these rules with your current times.
 
+### Vacation mode
+With the **Vacation mode** switch (tab *Automation*, on the *Standard* card and in the app) Safe Home simulates presence – **while the system is set to Away or Night**:
+
+- **Lights:** the selected lights turn on **randomly** for 10–45 minutes within the time window (default 18:00–23:30), not all at once.
+- **Blinds** (optional): open and close at fixed times (default 07:30 and 20:00).
+- At the end of the window and when disarming, **only the lights Safe Home turned on itself** are switched off.
+
 ### Weekly schedule
 Under **Automation → Weekly schedule** you draw fixed armed times per weekday: drag bars for **Away** (orange) or **Night** (purple); outside the bars the system is **disarmed**. Drag the edges to change the time, drag the bar to move it, *Disarmed* erases. Grid: 15 minutes. *Copy Monday to Tue–Fri* and *Clear all* help with setup.
 
@@ -182,7 +201,7 @@ For each sensor you choose the **type** – **door contact, window contact, moti
 | Camera | Camera detected motion: Driveway | Attention, possible break-in! Motion detected on camera: Driveway. |
 | Water sensor | Water detected: Basement | Attention, water alarm! Water detected: Basement. |
 
-All of these texts and the sensor names can be changed under [Texts & templates](#texts--templates).
+All of these texts and the sensor names can be changed in the [notification table](#notifications--texts).
 
 **More protection**
 - **Open windows when arming:** bypass and report, or block arming. A bypassed sensor is monitored again as soon as it closes.
@@ -190,16 +209,18 @@ All of these texts and the sensor names can be changed under [Texts & templates]
 - **No false alarms after restarts:** only real changes from "closed" to "open" trigger. State and log survive restarts.
 
 ### Partitions
-Besides the **main area** (Home / Away / Night) you can create up to **3 partitions** under *Areas & sensors*, e.g. *Garage*, *Garden shed* or *Workshop*. A partition only knows **Armed** and **Disarmed** and gets its own entity `alarm_control_panel.<name>`.
+Besides the **main area** (Home / Away / Night) you can create **any number of partitions** under *Areas & sensors*, e.g. *Garage*, *Garden shed* or *Workshop*. A partition only knows **Armed** and **Disarmed** and gets its own entity `alarm_control_panel.<name>`. Each area appears as its own block in its own colour with its sensors.
 
 | Setting | Description |
 |---|---|
 | **Name** | Shown on the cards and in every message (push, WhatsApp, announcement, log) |
-| **Sensors** | Choose the **area** per sensor in the sensor table – each sensor belongs to exactly one area |
+| **Sensors** | Assign them in the area's block or tap the coloured **area badges** in the sensor table. A sensor may belong to the main area **and** several partitions |
 | **Siren** | *Like main area*, *Own sirens* (e.g. only the outdoor siren) or *No siren* |
 | **Delays** | Own exit/entry delay, *Delayed* per sensor |
 | **Core times** | Armed at the start time on selected weekdays, disarmed at the end time (e.g. 18:30–06:00, Mon–Fri) |
 | **Own presence** | Armed when all selected people are away; disarmed as soon as one returns |
+
+**One sensor, several areas:** it only triggers in the areas that are currently armed. If the garage door is in the main area and in the partition *Garage*, only the garage reports when the garage is armed, and only the main area when the house is set to *Away*. If both are armed, both go into alarm – with **one combined message**, e.g. *"… Mode: Away. Also in area: Garage."*, and the siren is turned on only once.
 
 Alarms use the same outputs as the main area – always naming the area, e.g. *"🚨 ALARM – Garage"*. On the cards, partitions appear as a list or dots; an alarm in a partition turns the whole card red and shows a banner with a disarm button.
 
@@ -207,11 +228,11 @@ Alarms use the same outputs as the main area – always naming the area, e.g. *"
 In the **Household** tab you add sensors that are monitored **independently of the alarm system** – also in Home mode. They never trigger a siren but report via **push**, **WhatsApp** and/or **announcement**.
 
 - Per sensor you choose **"Report when"** – e.g. *Wet* for a water sensor. Other entities work too (e.g. `sensor.dryer_status` = `done`).
-- **Suggestions:** all water sensors in one click. **All clear** ("Washing machine is dry again") optional.
+- **Suggestions:** all water sensors in one click. Where the message and the **all clear** ("Washing machine is dry again") go is set in the [notification table](#notifications--texts).
 - Reporting sensors appear on the cards (💧) and in the log; automations can use the attribute `household_alerts`.
 
 ### Battery monitoring
-Safe Home checks the batteries of all monitored sensors (battery entity of the same device or the `battery_level` attribute). Below the threshold (default **20 %**, 5–90 %) a yellow chip appears on the cards, a log entry is written and – if enabled – a push is sent. Each battery is reported only once until it has been replaced (5 % above the threshold).
+Safe Home checks the batteries of all monitored sensors (battery entity of the same device or the `battery_level` attribute). Below the threshold (default **20 %**, 5–90 %) a yellow chip appears on the cards, a log entry is written and – according to the notification table – a message is sent. Each battery is reported only once until it has been replaced (5 % above the threshold).
 
 ---
 
@@ -239,12 +260,12 @@ Under **Alarm actions → Siren & lights** you decide when the siren sounds. One
 If a rule applies, the alarm is **silent**: push, WhatsApp, lights (and by default the announcement) run, only the siren stays off; the log names the reason. If a sensor that may trigger the siren reports meanwhile, the siren starts afterwards. **Panic alarm** and manual triggering always sound.
 
 ### Push notifications
-Under **Alarm actions → Notifications** you pick the smartphones with the Companion App. Options: *Critical – rings even when silent*, *also when arming and disarming*, and under *Advanced* the *Disarm* button (with device unlock) and the camera snapshot.
+Under **Alarm actions → Notifications** you pick the smartphones with the Companion App. What goes to which phone is set in the [table](#notifications--texts). Options: *Critical – rings even when silent*, and under *Advanced* the *Disarm* button (with device unlock) and the camera snapshot.
 
 ### Announcements & Alexa
 Under **Alarm actions → Announcements** you choose the TTS service and speakers. Plus:
 - **Announcement during the entry delay** – *"Please disarm the alarm system within 30 seconds."*, repeated with the remaining time (default every 10 s, 0 = once).
-- **Announcement for household alarms** and **announcement during a silent alarm**.
+- **Announcement during a silent alarm**. For which events there is an announcement (alarm, entry delay, household) is set in the *Announcement* column of the [notification table](#notifications--texts).
 - **Alexa devices** ([Alexa Media Player](https://github.com/alandtse/alexa_media_player)): selectable after ticking *Use Alexa devices*; they speak with the normal Alexa voice, no TTS service needed.
 
 ### WhatsApp (TextMeBot)
@@ -256,26 +277,47 @@ Safe Home sends alarms straight to WhatsApp – no automation needed. Configure 
 |---|---|
 | **Recipients** | Name, WhatsApp number (international, e.g. `+491701234567`, or group ID) and TextMeBot API key. Up to 10, each with an **Active** tick |
 | **Send: immediately / after X min** | With a delay = **escalation**: only if the alarm hasn't been switched off by then |
-| **All clear** | Everyone who received an alarm message gets "✅ All clear …" when it is switched off |
-| **Other messages** | Optionally also mode changes, tamper and wrong PIN (to recipients set to "immediately") |
+| **All clear** | Everyone who received an alarm message gets "✅ All clear …" when it is switched off (row *All-clear after alarm* of the table) |
+| **Other messages** | Mode changes, open sensors, tamper, wrong PIN, battery, household – according to the ticks in the *WhatsApp* column (to recipients set to "immediately") |
 
-You set the wording of the messages under [Texts & templates](#texts--templates). The pre-filled example data is never sent to. Prefer an automation? See [`docs/automation-whatsapp.yaml`](docs/automation-whatsapp.yaml) – please use only one of the two variants.
+Which messages go via WhatsApp and their wording are set in the [notification table](#notifications--texts). The pre-filled example data is never sent to. Prefer an automation? See [`docs/automation-whatsapp.yaml`](docs/automation-whatsapp.yaml) – please use only one of the two variants.
 
-### Texts & templates
-Under **Alarm actions → Texts & templates** you set the wording yourself. Tick **Use custom templates** – without it, the built-in texts and the names from Home Assistant apply.
+### Notifications & texts
+Under **Alarm actions → Notifications** there is a **table**: rows are events, columns are channels.
 
-<p align="center"><img src="docs/panel-templates.jpg" width="720" alt="Texts and templates"></p>
+| Events (rows) | Channels (columns) |
+|---|---|
+| Alarm, entry delay, armed & disarmed, all-clear after alarm, open sensors, sensor unavailable, wrong PIN, battery low, household, household all-clear | each phone separately, **WhatsApp** and **Announcement** (once switched on) |
 
-- **47 templates in six groups:** *Alarm*, *Entry delay*, *Armed & disarmed*, *Notices*, *Household* and *Texts per sensor type*. Each is labelled **Push · title**, **Push · text**, **WhatsApp**, **Announcement** or **Cause**.
-- **Pre-filled with the default:** every field shows the current text. Empty or unchanged texts keep using the default; **Default** resets one field, *Reset all texts to default* resets everything.
-- **Placeholders** such as `{sensor}`, `{cause}`, `{mode}`, `{zone}`, `{time}`, `{date}` or `{name}` – tap to insert, a tooltip explains each. Unknown placeholders simply stay as they are.
-- **Live preview** below each field with sample values.
-- **Custom sensor names:** with templates switched on, every sensor under *Areas & sensors* and *Household* gets a *Custom name* field. It is used in push, WhatsApp, announcements, the log and on all dashboard cards – if none is set, the name from Home Assistant.
+- **One tick per cell** decides what goes where – e.g. alarm to everyone, mode changes only to your phone, household also as an announcement. Cells with "–" don't exist for that event.
+- **Text right in the cell:** the pen in a cell opens the texts of this event for this channel (push title and text, WhatsApp, announcement, for the alarm also the texts per sensor type). A push text applies to all phones alike.
+- **Placeholders** such as `{sensor}`, `{cause}`, `{mode}`, `{zone}`, `{time}`, `{date}` or `{name}` – tap to insert, with **live preview**. Unknown placeholders stay as they are; **Default** resets a text.
+- **Use custom texts and sensor names:** turns on as soon as you change a text. Every sensor under *Areas & sensors* and *Household* then also gets a *Custom name* field, used in push, WhatsApp, announcements, the log and on all cards.
+
+When updating from an older version, Safe Home carries your previous switches and texts over into the table automatically.
 
 Example: *Alarm – text* = `{sensor} triggered at {time} – please check now!` → *"Front entrance triggered at 21:47 – please check now!"*
 
-### Function test & triggering an alarm from a sensor
-Under **Overview → Function test** you check single outputs (notification, siren 3 s, alarm light 5 s, announcement, WhatsApp) – or trigger a **real alarm from a sensor**:
+### Alarm reports
+Safe Home creates a **report** for every alarm. You find it in the overview under **Recent alarms**, and for automations and the Android app as the attribute `reports`. A report shows, with times:
+
+- which sensor triggered **first** and which ones followed
+- which areas were affected
+- siren on, silenced and off, alarm light
+- every push notification, WhatsApp message and announcement with ✓ or ✗
+- **who disarmed** (with a PIN, its owner)
+
+If a camera is set, the **camera image from the moment of the alarm** is saved. The **last 10 reports** are kept even after a restart.
+
+### Function test, dry run & triggering an alarm from a sensor
+Under **Overview → Function test** you check single outputs (notification, siren 3 s, alarm light 5 s, announcement, WhatsApp).
+
+**Dry run:** choose a sensor and tap **Dry run**. Safe Home plays through a complete alarm – trigger, push, WhatsApp, announcements and light, exactly as configured.
+- The **siren stays off**, all messages are marked **"TEST"**.
+- Afterwards you see every step with ✓ or ✗, e.g. *"Push to Pixel ✓"* or *"WhatsApp to Anna ✗"*.
+- After 2 minutes Safe Home resets automatically, earlier with **Reset**.
+
+Or trigger a **real alarm from a sensor**:
 
 1. Choose **Alarm system** (main area and partitions) or **Household**, then a sensor.
 2. **Trigger alarm** – confirm with a second click.
@@ -447,13 +489,14 @@ Safe Home ships its own HA theme with a light and a dark mode – it is added au
 | `alarm_control_panel.<partition>` | One per partition (armed / disarmed) |
 | `switch.safe_home_presence_automation` | Home-zone automation on/off |
 | `switch.safe_home_night_automation` | Night-mode schedule on/off |
+| `switch.safe_home_vacation_mode` | Vacation mode on/off |
 | `binary_sensor.safe_home_open_sensors` | On when a monitored sensor is open |
 | `binary_sensor.safe_home_siren_active` | On while the siren is sounding |
 | `sensor.safe_home_last_event` | Last log entry |
 | `sensor.safe_home_last_alarm` | Time of the last alarm |
 | `sensor.safe_home_people_home` | Number of people at home |
 
-*(Exact IDs depend on name and language.)* Useful attributes of the alarm system: `triggered_sensors`, `silent_alarm`, `silent_reason`, `household_alerts`, `zones`, `sensor_names`.
+*(Exact IDs depend on name and language.)* Useful attributes of the alarm system: `triggered_sensors`, `silent_alarm`, `silent_reason`, `household_alerts`, `zones`, `sensor_names`, `next_event` (next planned step), `reports` (last 10 alarm reports) and `vacation`.
 
 ### Services
 | Service | Description |
@@ -497,7 +540,9 @@ lovelace:
 
 **Device keeps jumping to the login page** (e.g. Fully Kiosk): set the start URL to the dashboard, allow web storage and turn off clearing cache/cookies on reload.
 
-**Custom texts don't appear:** check that *Use custom templates* is ticked and saved. A text that equals the default exactly is not stored.
+**Custom texts don't appear:** open the pen in the notification table and check that *Use custom texts and sensor names* is ticked, then save. A text that equals the default exactly is not stored.
+
+**A setting is missing:** switch to **All settings** at the top right – rare settings are hidden in *Simple* mode.
 
 ---
 

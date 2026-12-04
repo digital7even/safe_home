@@ -3,72 +3,53 @@
   "config": {
     "step": {
       "user": {
-        "title": "Safe Home einrichten",
-        "description": "Willkommen bei Safe Home – deiner Alarmanlage für Home Assistant. Mit ❤️ entwickelt in Deutschland von Digital7even.",
+        "title": "1/5 · Welche Sensoren?",
+        "description": "Willkommen bei Safe Home – deiner Alarmanlage für Home Assistant. Fünf kurze Fragen, alles Weitere stellst du später auf der Safe-Home-Seite in der Seitenleiste ein.",
         "data": {
-          "name": "Name",
-          "code": "PIN-Code (optional, mind. 4 Zeichen)",
-          "code_arm_required": "PIN auch zum Scharfschalten verlangen",
-          "notify_wrong_code": "Bei falschem PIN benachrichtigen"
+          "name": "Name der Alarmanlage",
+          "away_sensors": "Welche Türen, Fenster und Bewegungsmelder sollen überwacht werden?",
+          "night_sensors": "Welche davon auch nachts? (leer = alle)",
+          "delayed_sensors": "Durch welche Tür kommst du heim? (Eingangsverzögerung)"
         }
       },
-      "sensors": {
-        "title": "Sensoren",
-        "description": "Wähle, welche Bewegungsmelder und Tür-/Fensterkontakte in welchem Modus überwacht werden.",
+      "outputs": {
+        "title": "2/5 · Was soll bei Alarm passieren?",
+        "description": "Sirene und Licht vor Ort. Beides ist optional.",
         "data": {
-          "away_sensors": "Sensoren für Unterwegs (alle überwachten)",
-          "night_sensors": "Sensoren für Nacht (z. B. nur Türen & Erdgeschoss)",
-          "delayed_sensors": "Sensoren mit Eingangsverzögerung (z. B. Haustür)",
-          "open_sensor_policy": "Offene Sensoren beim Scharfschalten",
-          "tamper_notify": "Melden, wenn ein Sensor nicht mehr erreichbar ist"
+          "sirens": "Sirenen",
+          "alarm_lights": "Alarmlicht (leuchtet rot)"
         }
       },
-      "delays": {
-        "title": "Verzögerungen",
-        "description": "Zeiten in Sekunden. Die Ausgangsverzögerung gibt dir Zeit, das Haus zu verlassen – die Eingangsverzögerung Zeit, beim Heimkommen auszuschalten.",
+      "notify": {
+        "title": "3/5 · Wer bekommt Meldungen?",
+        "description": "Push-Nachrichten auf die Smartphones mit der Home-Assistant-App. WhatsApp, Ansagen und welche Meldung wohin geht, stellst du später in der Tabelle „Benachrichtigungen“ ein.",
         "data": {
-          "exit_delay_away": "Ausgangsverzögerung Unterwegs",
-          "entry_delay_away": "Eingangsverzögerung Unterwegs",
-          "exit_delay_night": "Ausgangsverzögerung Nacht",
-          "entry_delay_night": "Eingangsverzögerung Nacht",
-          "trigger_time": "Alarmdauer – so lange bleibt der Alarm aktiv, 0 = bis zum Ausschalten",
-          "siren_duration": "Dauer des akustischen Alarms (Sirene), 0 = gesamte Alarmdauer",
-          "rearm_after_trigger": "Nach Ablauf der Alarmdauer wieder scharf schalten"
-        }
-      },
-      "actions": {
-        "title": "Aktionen bei Alarm",
-        "description": "Was soll passieren, wenn Safe Home auslöst?",
-        "data": {
-          "sirens": "Sirenen / akustische Signalgeber",
-          "alarm_lights": "Alarmbeleuchtung (wird rot eingeschaltet)",
-          "notify_services": "Benachrichtigungsdienste (z. B. mobile_app_mein_handy)",
-          "notify_state_changes": "Auch bei Scharf-/Unscharfschaltung benachrichtigen",
-          "critical_notifications": "Alarm als kritische Benachrichtigung (umgeht Lautlos)",
-          "notification_disarm_action": "„Entschärfen“-Taste in der Alarm-Benachrichtigung",
-          "cameras": "Kameras (Schnappschuss in der Benachrichtigung)",
-          "tts_entity": "Sprachausgabe-Dienst (TTS)",
-          "media_players": "Lautsprecher für Sprachausgabe"
+          "notify_services": "Smartphones",
+          "critical_notifications": "Alarm klingelt auch bei Lautlos (kritische Benachrichtigung)"
         }
       },
       "automation": {
-        "title": "Automatik",
-        "description": "Safe Home schaltet sich anhand der Home-Zone deiner Personen selbst scharf und unscharf.",
+        "title": "4/5 · Automatisch scharf?",
+        "description": "Safe Home kann sich über die Anwesenheit deiner Personen selbst scharf und unscharf schalten – und nachts den Nachtmodus einschalten.",
         "data": {
-          "persons": "Personen für die Anwesenheits-Automatik",
-          "auto_arm": "Automatisch scharf, wenn alle die Home-Zone verlassen",
-          "auto_arm_delay": "Wartezeit vor automatischem Scharfschalten",
-          "auto_disarm": "Automatisch unscharf, wenn jemand nach Hause kommt",
-          "night_auto": "Nachtmodus zeitgesteuert aktivieren",
-          "night_start": "Nachtmodus Beginn",
-          "night_end": "Nachtmodus Ende",
-          "night_only_when_home": "Nachtmodus nur, wenn jemand zuhause ist – sonst Unterwegs"
+          "persons": "Personen",
+          "auto_mode_initial": "Automatisch scharf, wenn alle weg sind – und unscharf, wenn jemand heimkommt",
+          "night_auto": "Nachts automatisch Nachtmodus",
+          "night_start": "Nacht ab",
+          "night_end": "Nacht bis"
+        }
+      },
+      "pin": {
+        "title": "5/5 · PIN?",
+        "description": "Mit PIN kann nur entschärfen, wer ihn kennt. Persönliche PINs und Gast-PINs legst du später auf der Safe-Home-Seite an.",
+        "data": {
+          "code": "PIN (optional, mind. 4 Zeichen)"
         }
       }
     },
     "error": {
       "code_too_short": "Der PIN muss mindestens 4 Zeichen lang sein.",
-      "no_sensors": "Bitte mindestens einen Sensor für Unterwegs oder Nacht auswählen."
+      "no_sensors": "Bitte mindestens einen Sensor auswählen."
     },
     "abort": {}
   },
@@ -76,81 +57,59 @@
     "step": {
       "init": {
         "title": "Safe Home",
-        "description": "Was möchtest du anpassen?",
+        "description": "Die fünf Fragen der Einrichtung. Alle weiteren Einstellungen findest du auf der Safe-Home-Seite in der Seitenleiste.",
         "menu_options": {
-          "sensors": "Sensoren",
-          "delays": "Verzögerungen",
-          "actions": "Aktionen bei Alarm",
-          "automation": "Automatik (Home-Zone & Nacht)",
-          "security": "Sicherheit / PIN"
+          "sensors": "1 · Sensoren",
+          "outputs": "2 · Sirene & Licht",
+          "notify": "3 · Meldungen",
+          "automation": "4 · Automatik",
+          "pin": "5 · PIN"
         }
       },
       "sensors": {
-        "title": "Sensoren",
-        "description": "Wähle, welche Bewegungsmelder und Tür-/Fensterkontakte in welchem Modus überwacht werden.",
+        "title": "Welche Sensoren?",
+        "description": "Weitere Bereiche (Teilbereiche) legst du auf der Safe-Home-Seite an.",
         "data": {
-          "away_sensors": "Sensoren für Unterwegs (alle überwachten)",
-          "night_sensors": "Sensoren für Nacht (z. B. nur Türen & Erdgeschoss)",
-          "delayed_sensors": "Sensoren mit Eingangsverzögerung (z. B. Haustür)",
-          "open_sensor_policy": "Offene Sensoren beim Scharfschalten",
-          "tamper_notify": "Melden, wenn ein Sensor nicht mehr erreichbar ist"
+          "away_sensors": "Welche Türen, Fenster und Bewegungsmelder sollen überwacht werden?",
+          "night_sensors": "Welche davon auch nachts? (leer = alle)",
+          "delayed_sensors": "Durch welche Tür kommst du heim? (Eingangsverzögerung)"
         }
       },
-      "delays": {
-        "title": "Verzögerungen",
-        "description": "Zeiten in Sekunden. Die Ausgangsverzögerung gibt dir Zeit, das Haus zu verlassen – die Eingangsverzögerung Zeit, beim Heimkommen auszuschalten.",
+      "outputs": {
+        "title": "Was soll bei Alarm passieren?",
         "data": {
-          "exit_delay_away": "Ausgangsverzögerung Unterwegs",
-          "entry_delay_away": "Eingangsverzögerung Unterwegs",
-          "exit_delay_night": "Ausgangsverzögerung Nacht",
-          "entry_delay_night": "Eingangsverzögerung Nacht",
-          "trigger_time": "Alarmdauer – so lange bleibt der Alarm aktiv, 0 = bis zum Ausschalten",
-          "siren_duration": "Dauer des akustischen Alarms (Sirene), 0 = gesamte Alarmdauer",
-          "rearm_after_trigger": "Nach Ablauf der Alarmdauer wieder scharf schalten"
+          "sirens": "Sirenen",
+          "alarm_lights": "Alarmlicht (leuchtet rot)"
         }
       },
-      "actions": {
-        "title": "Aktionen bei Alarm",
-        "description": "Was soll passieren, wenn Safe Home auslöst?",
+      "notify": {
+        "title": "Wer bekommt Meldungen?",
+        "description": "Welche Meldung an welches Smartphone geht, stellst du in der Tabelle „Benachrichtigungen“ auf der Safe-Home-Seite ein.",
         "data": {
-          "sirens": "Sirenen / akustische Signalgeber",
-          "alarm_lights": "Alarmbeleuchtung (wird rot eingeschaltet)",
-          "notify_services": "Benachrichtigungsdienste (z. B. mobile_app_mein_handy)",
-          "notify_state_changes": "Auch bei Scharf-/Unscharfschaltung benachrichtigen",
-          "critical_notifications": "Alarm als kritische Benachrichtigung (umgeht Lautlos)",
-          "notification_disarm_action": "„Entschärfen“-Taste in der Alarm-Benachrichtigung",
-          "cameras": "Kameras (Schnappschuss in der Benachrichtigung)",
-          "tts_entity": "Sprachausgabe-Dienst (TTS)",
-          "media_players": "Lautsprecher für Sprachausgabe"
+          "notify_services": "Smartphones",
+          "critical_notifications": "Alarm klingelt auch bei Lautlos (kritische Benachrichtigung)"
         }
       },
       "automation": {
-        "title": "Automatik",
-        "description": "Safe Home schaltet sich anhand der Home-Zone deiner Personen selbst scharf und unscharf.",
+        "title": "Automatisch scharf?",
         "data": {
-          "persons": "Personen für die Anwesenheits-Automatik",
-          "auto_arm": "Automatisch scharf, wenn alle die Home-Zone verlassen",
-          "auto_arm_delay": "Wartezeit vor automatischem Scharfschalten",
-          "auto_disarm": "Automatisch unscharf, wenn jemand nach Hause kommt",
-          "night_auto": "Nachtmodus zeitgesteuert aktivieren",
-          "night_start": "Nachtmodus Beginn",
-          "night_end": "Nachtmodus Ende",
-          "night_only_when_home": "Nachtmodus nur, wenn jemand zuhause ist – sonst Unterwegs"
+          "persons": "Personen",
+          "auto_mode_initial": "Automatisch scharf, wenn alle weg sind – und unscharf, wenn jemand heimkommt",
+          "night_auto": "Nachts automatisch Nachtmodus",
+          "night_start": "Nacht ab",
+          "night_end": "Nacht bis"
         }
       },
-      "security": {
-        "title": "Sicherheit",
-        "description": "PIN-Code für die Bedienung über das Dashboard.",
+      "pin": {
+        "title": "PIN",
         "data": {
-          "code": "PIN-Code (optional, mind. 4 Zeichen)",
-          "code_arm_required": "PIN auch zum Scharfschalten verlangen",
-          "notify_wrong_code": "Bei falschem PIN benachrichtigen"
+          "code": "PIN (optional, mind. 4 Zeichen)"
         }
       }
     },
     "error": {
       "code_too_short": "Der PIN muss mindestens 4 Zeichen lang sein.",
-      "no_sensors": "Bitte mindestens einen Sensor für Unterwegs oder Nacht auswählen."
+      "no_sensors": "Bitte mindestens einen Sensor auswählen."
     }
   },
   "selector": {
@@ -180,6 +139,9 @@
       },
       "night_auto": {
         "name": "Nacht-Automatik"
+      },
+      "vacation": {
+        "name": "Urlaubsmodus"
       }
     },
     "sensor": {

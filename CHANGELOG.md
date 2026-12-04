@@ -2,6 +2,78 @@
 
 All notable changes to Safe Home. German version: [CHANGELOG.de.md](CHANGELOG.de.md)
 
+## 1.27.0 – Areas, reports, vacation mode and simpler settings
+
+### New
+- **One sensor in several areas:** Each sensor can belong to the main area **and** to any number of sub-areas (previously exactly one area). It only triggers in the areas that are currently armed.
+  - Example: garage door in the main area and in the sub-area “Garage”. If only the garage is armed, only the garage reports. If only the house is set to *Away*, only the main area reports.
+  - If both are armed, both go into alarm. There is still **only one combined message** listing all affected areas, and the siren is turned on only once.
+- **Any number of sub-areas:** The limit of three sub-areas is gone. Existing sub-areas stay as they are.
+- **What happens next?** One line shows the next planned step, e.g. *“22:30 → Night (schedule)”*, *“Everyone left → 17:58 Away”* or *“Garage: 22:00 → armed”*.
+  - It takes into account delays, alarm duration, presence, night time, the weekly plan, sub-area schedules and vacation mode.
+  - Shown in the overview of the Safe Home page, on the *Standard* and *Tablet* cards and as the attribute `next_event`.
+- **Alarm reports:** Every alarm gets a report with times. It shows:
+  - which sensor triggered first and which ones followed
+  - siren on, silenced and off, alarm light
+  - every push notification, WhatsApp message and announcement, each with ✓ or ✗
+  - who disarmed
+  - the camera image from the moment of the alarm, if a camera is set
+
+  The **last 10 reports are kept even after a restart**. You find them in the overview under *Recent alarms* and as the attribute `reports`, e.g. for the Android app.
+- **Dry run** (in addition to the existing function test): The dry run plays through a complete alarm from a sensor – trigger, push, WhatsApp, announcements and light. The **siren stays off** and all messages are marked **“TEST”**.
+  - Afterwards you see every step with ✓ or ✗.
+  - It resets automatically after 2 minutes.
+  - The existing single tests and *Trigger an alarm from a sensor* are unchanged.
+- **Vacation mode:** A new *Vacation mode* switch. While it is on and the system is set to *Away* or *Night*, Safe Home simulates presence:
+  - Selected lights turn on and off randomly for 10–45 minutes within a time window.
+  - Blinds optionally open and close at fixed times.
+  - When disarming, only the lights that Safe Home turned on itself are switched off.
+
+  Set it up under *Automation*. The switch is also on the card and in the app.
+
+### Changed
+- **Notifications as a table:** Under *Alarm actions → Notifications* the events are rows and the channels are columns.
+  - Events: alarm, entry delay, armed & disarmed, all-clear, open sensors, sensor unavailable, wrong PIN, battery, household.
+  - Channels: each phone separately, WhatsApp and announcement.
+  - One tick per cell decides what goes where. Use the **pen to edit the text right in the table**.
+  - The separate *Texts & templates* area is gone. All existing texts are kept.
+  - The previous single switches (e.g. *Also when arming and disarming*, *WhatsApp all-clear*, *Household report via*) are now part of the table. Your settings are carried over automatically when updating.
+- **Simple and All settings:** At the top right of the Safe Home page you switch between **Simple** and **All settings**.
+  - *Simple* (default) shows only the important decisions.
+  - Anything that differs from the default is marked with a **dot**. Below it you see *“Default: …”* with a button to reset.
+  - If changed settings are hidden in simple mode, the switch shows e.g. *“3 changed”*.
+- **Main area and sub-areas clearly separated:** On the *Areas & sensors* page each area has its own block in its own colour, listing its sensors.
+  - Sub-areas: entry delay per sensor right in the block.
+  - In the sensor table, coloured badges show which areas a sensor belongs to. Tapping one assigns or removes it.
+- **Setup with 5 questions instead of 5 form pages:**
+  1. Which sensors?
+  2. Siren and light?
+  3. Who gets notified?
+  4. Arm automatically?
+  5. PIN?
+
+  Everything else is set later on the Safe Home page. *Configure* in the integrations shows the same five questions.
+
+### Fixed
+- If a sensor in several armed areas becomes unavailable, there is now only one message.
+- Release notes: the headings of 1.23.0, 1.24.0 and 1.25.0 were missing.
+
+## 1.26.0 – Silence siren everywhere
+
+### Improved
+- **Square card:** new **Silence siren** button (speaker with X) at the top right while a siren is sounding – it switches off the audible alarm, the alarm itself stays active until disarmed.
+- **All cards:** *Silence siren* now also appears for an alarm in a **partition only** (previously only for the main alarm).
+
+## 1.25.0 – Display names for the Android app
+
+### New
+- The alarm panel now provides the **display names of all its sensors and persons** as attribute `entity_names` – exactly as Safe Home shows them (custom name, otherwise the name from Home Assistant). The Safe Home Android app uses it, so it no longer shows entity IDs instead of names.
+
+## 1.24.0 – Siren time window for the Android app
+
+### New
+- The alarm panel now provides the **time window for the audible alarm** as attribute `siren_window` (`enabled`, `start`, `end`). The Safe Home Android app can use it to sound its full-screen alarm tone only within this window.
+
 ## 1.23.0 – Siren no longer sounds when switching to Home
 
 ### Fixed

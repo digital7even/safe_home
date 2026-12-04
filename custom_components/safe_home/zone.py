@@ -1,8 +1,9 @@
-"""Teilbereiche (z. B. Garage, Nebengebäude) – bis zu drei je Safe-Home-Instanz.
+"""Teilbereiche (z. B. Garage, Nebengebäude) – beliebig viele je Safe-Home-Instanz.
 
 Ein Teilbereich kennt nur „Scharf“ und „Unscharf“, hat eigene Sensoren, eigene Ein- und
 Ausgangsverzögerung, optional einen Zeitplan (Kernzeiten mit Wochentagen) und eine eigene
-Anwesenheits-Automatik. Alarme laufen über die gemeinsamen Ausgänge der Alarmanlage
+Anwesenheits-Automatik. Ein Sensor darf zusätzlich zum Hauptbereich und zu weiteren Teilbereichen
+gehören – er löst nur in den Bereichen aus, die gerade scharf sind. Alarme laufen über die gemeinsamen Ausgänge der Alarmanlage
 (Sirene, Push, WhatsApp, Licht) und nennen immer den Namen des Teilbereichs.
 """
 
@@ -11,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import datetime, timedelta
 import logging
+import re
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.alarm_control_panel import AlarmControlPanelState
@@ -30,8 +32,15 @@ _LOGGER = logging.getLogger(__name__)
 
 S = AlarmControlPanelState
 INVALID = {None, STATE_UNAVAILABLE, STATE_UNKNOWN}
-MAX_ZONES = 3
-ZONE_IDS = ("z1", "z2", "z3")
+ZONE_ID_RE = re.compile(r"^z[1-9][0-9]{0,3}$")
+
+
+def next_zone_id(used: set[str]) -> str:
+    """Nächste freie ID (z1, z2, …)."""
+    n = 1
+    while f"z{n}" in used:
+        n += 1
+    return f"z{n}"
 
 ZONE_DEFAULTS: dict[str, Any] = {
     "name": "",
@@ -185,6 +194,7 @@ class SafeHomeZone:
                 await self.ctrl._async_notify(  # noqa: SLF001
                     self.ctrl.tpl("push_blocked_title", self.t("⚠️ {zone}: Scharfschalten blockiert", zone=self.name), **vals),
                     self.ctrl.tpl("push_blocked", self.t("Offen: {names} ({source})", names=names, source=source), **vals),
+                    event="warning",
                 )
                 self._update()
                 return False
@@ -289,6 +299,7 @@ class SafeHomeZone:
             self.state = S.ARMED_AWAY
             self.trigger_cause = None
             self._log("armed", self.t("Alarmzeit abgelaufen – wieder scharf"))
+            self.ctrl.reports.end(self.id, self.t("Alarmzeit abgelaufen – wieder scharf"))
         else:
             self._log("info", self.t("Alarmzeit abgelaufen – Sirene aus, Alarm bleibt bestehen"))
         self._update()
@@ -334,7 +345,7 @@ class SafeHomeZone:
         if new_state == STATE_UNAVAILABLE and old_state not in INVALID and self.state == S.ARMED_AWAY:
             name = self.ctrl.friendly(entity_id)
             self._log("warning", self.t("Sensor nicht erreichbar: {name}", name=name))
-            if self.ctrl.opt("tamper_notify"):
+            if self.ctrl.channels("tamper") and self.ctrl.tamper_once(entity_id):
                 self.hass.async_create_task(
                     self.ctrl._async_notify(  # noqa: SLF001
                         self.ctrl.tpl("push_tamper_title", self.t("📡 {zone}: Sensor nicht erreichbar", zone=self.name), sensor=name, zone=self.name),
@@ -344,6 +355,7 @@ class SafeHomeZone:
                             sensor=name,
                             zone=self.name,
                         ),
+                        event="tamper",
                     )
                 )
             self._update()
@@ -358,6 +370,7 @@ class SafeHomeZone:
         if self.state == S.TRIGGERED:
             if entity_id not in self.trigger_sensors:
                 self.trigger_sensors = [*self.trigger_sensors, entity_id]
+            self.ctrl.reports.sensor(entity_id)
             self._update()
             return
         if self.state == S.PENDING and entity_id not in self.delayed:

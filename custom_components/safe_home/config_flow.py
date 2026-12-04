@@ -70,6 +70,9 @@ from .const import (
     OPEN_POLICY_BYPASS,
 )
 
+AUTO_KEY = "auto_mode_initial"  # Startwert des Schalters „Anwesenheits-Automatik“
+
+
 def _seconds(max_value: int = 3600) -> NumberSelector:
     return NumberSelector(
         NumberSelectorConfig(
@@ -106,114 +109,72 @@ def _notify_options(hass: HomeAssistant, current: list[str]) -> list[str]:
     return services
 
 
-def schema_security(values: dict[str, Any]) -> vol.Schema:
-    return vol.Schema(
-        {
-            vol.Optional(CONF_CODE, description=_sv(values, CONF_CODE)): TextSelector(
-                TextSelectorConfig(type=TextSelectorType.PASSWORD)
-            ),
-            vol.Required(
-                CONF_CODE_ARM_REQUIRED, default=_def(values, CONF_CODE_ARM_REQUIRED)
-            ): BooleanSelector(),
-            vol.Required(
-                CONF_NOTIFY_WRONG_CODE, default=_def(values, CONF_NOTIFY_WRONG_CODE)
-            ): BooleanSelector(),
-        }
-    )
-
-
-def schema_sensors(values: dict[str, Any]) -> vol.Schema:
+def schema_sensors(values: dict[str, Any], with_name: bool = False) -> vol.Schema:
+    """Frage 1: Welche Sensoren?"""
     sensor_sel = _entities("binary_sensor")
+    name = {vol.Required(CONF_NAME, default=values.get(CONF_NAME, NAME)): TextSelector()} if with_name else {}
     return vol.Schema(
         {
+            **name,
             vol.Optional(CONF_AWAY_SENSORS, description=_sv(values, CONF_AWAY_SENSORS)): sensor_sel,
             vol.Optional(CONF_NIGHT_SENSORS, description=_sv(values, CONF_NIGHT_SENSORS)): sensor_sel,
-            vol.Optional(
-                CONF_DELAYED_SENSORS, description=_sv(values, CONF_DELAYED_SENSORS)
-            ): sensor_sel,
-            vol.Required(CONF_OPEN_POLICY, default=_def(values, CONF_OPEN_POLICY)): SelectSelector(
-                SelectSelectorConfig(
-                    options=[OPEN_POLICY_BYPASS, OPEN_POLICY_BLOCK],
-                    translation_key="open_policy",
-                    mode=SelectSelectorMode.LIST,
-                )
-            ),
-            vol.Required(CONF_TAMPER_NOTIFY, default=_def(values, CONF_TAMPER_NOTIFY)): BooleanSelector(),
+            vol.Optional(CONF_DELAYED_SENSORS, description=_sv(values, CONF_DELAYED_SENSORS)): sensor_sel,
         }
     )
 
 
-def schema_delays(values: dict[str, Any]) -> vol.Schema:
-    return vol.Schema(
-        {
-            vol.Required(CONF_EXIT_DELAY_AWAY, default=_def(values, CONF_EXIT_DELAY_AWAY)): _seconds(),
-            vol.Required(CONF_ENTRY_DELAY_AWAY, default=_def(values, CONF_ENTRY_DELAY_AWAY)): _seconds(),
-            vol.Required(CONF_EXIT_DELAY_NIGHT, default=_def(values, CONF_EXIT_DELAY_NIGHT)): _seconds(),
-            vol.Required(CONF_ENTRY_DELAY_NIGHT, default=_def(values, CONF_ENTRY_DELAY_NIGHT)): _seconds(),
-            vol.Required(CONF_TRIGGER_TIME, default=_def(values, CONF_TRIGGER_TIME)): _seconds(86400),
-            vol.Required(
-                CONF_SIREN_DURATION,
-                default=values.get(CONF_SIREN_DURATION, values.get(CONF_TRIGGER_TIME, DEFAULTS[CONF_SIREN_DURATION])),
-            ): _seconds(7200),
-            vol.Required(CONF_REARM, default=_def(values, CONF_REARM)): BooleanSelector(),
-        }
-    )
-
-
-def schema_actions(hass: HomeAssistant, values: dict[str, Any]) -> vol.Schema:
-    current_notify = values.get(CONF_NOTIFY_SERVICES) or []
+def schema_outputs(values: dict[str, Any]) -> vol.Schema:
+    """Frage 2: Welche Sirene und welches Licht?"""
     return vol.Schema(
         {
             vol.Optional(CONF_SIRENS, description=_sv(values, CONF_SIRENS)): _entities(
                 ["siren", "switch", "input_boolean", "script"]
             ),
             vol.Optional(CONF_ALARM_LIGHTS, description=_sv(values, CONF_ALARM_LIGHTS)): _entities("light"),
-            vol.Optional(
-                CONF_NOTIFY_SERVICES, description=_sv(values, CONF_NOTIFY_SERVICES)
-            ): SelectSelector(
+        }
+    )
+
+
+def schema_notify(hass: HomeAssistant, values: dict[str, Any]) -> vol.Schema:
+    """Frage 3: Wer bekommt Meldungen?"""
+    current = values.get(CONF_NOTIFY_SERVICES) or []
+    return vol.Schema(
+        {
+            vol.Optional(CONF_NOTIFY_SERVICES, description=_sv(values, CONF_NOTIFY_SERVICES)): SelectSelector(
                 SelectSelectorConfig(
-                    options=_notify_options(hass, current_notify),
+                    options=_notify_options(hass, current),
                     multiple=True,
                     custom_value=True,
                     mode=SelectSelectorMode.DROPDOWN,
                 )
             ),
-            vol.Required(
-                CONF_NOTIFY_STATE_CHANGES, default=_def(values, CONF_NOTIFY_STATE_CHANGES)
-            ): BooleanSelector(),
             vol.Required(CONF_CRITICAL, default=_def(values, CONF_CRITICAL)): BooleanSelector(),
-            vol.Required(
-                CONF_NOTIFY_DISARM_ACTION, default=_def(values, CONF_NOTIFY_DISARM_ACTION)
-            ): BooleanSelector(),
-            vol.Optional(CONF_CAMERAS, description=_sv(values, CONF_CAMERAS)): _entities("camera"),
-            vol.Optional(CONF_TTS_ENTITY, description=_sv(values, CONF_TTS_ENTITY)): _entities(
-                "tts", multiple=False
-            ),
-            vol.Optional(CONF_MEDIA_PLAYERS, description=_sv(values, CONF_MEDIA_PLAYERS)): _entities(
-                "media_player"
-            ),
         }
     )
 
 
-def schema_automation(values: dict[str, Any], initial: bool = True) -> vol.Schema:
-    """Bei der Einrichtung ist „Nachtmodus“ der Startwert des Schalters „Nachtzeit“.
-    Später gibt es dafür nur noch den Schalter (Karte / Safe-Home-Seite)."""
-    night = (
-        {vol.Required(CONF_NIGHT_AUTO, default=_def(values, CONF_NIGHT_AUTO)): BooleanSelector()} if initial else {}
-    )
+def schema_automation(values: dict[str, Any]) -> vol.Schema:
+    """Frage 4: Automatisch scharf?"""
     return vol.Schema(
         {
             vol.Optional(CONF_PERSONS, description=_sv(values, CONF_PERSONS)): _entities(
                 ["person", "device_tracker"]
             ),
-            vol.Required(CONF_AUTO_ARM, default=_def(values, CONF_AUTO_ARM)): BooleanSelector(),
-            vol.Required(CONF_AUTO_ARM_DELAY, default=_def(values, CONF_AUTO_ARM_DELAY)): _seconds(),
-            vol.Required(CONF_AUTO_DISARM, default=_def(values, CONF_AUTO_DISARM)): BooleanSelector(),
-            **night,
+            vol.Required(AUTO_KEY, default=bool(values.get(AUTO_KEY, True))): BooleanSelector(),
+            vol.Required(CONF_NIGHT_AUTO, default=_def(values, CONF_NIGHT_AUTO)): BooleanSelector(),
             vol.Required(CONF_NIGHT_START, default=_def(values, CONF_NIGHT_START)): TimeSelector(),
             vol.Required(CONF_NIGHT_END, default=_def(values, CONF_NIGHT_END)): TimeSelector(),
-            vol.Required(CONF_NIGHT_ONLY_HOME, default=_def(values, CONF_NIGHT_ONLY_HOME)): BooleanSelector(),
+        }
+    )
+
+
+def schema_pin(values: dict[str, Any]) -> vol.Schema:
+    """Frage 5: PIN?"""
+    return vol.Schema(
+        {
+            vol.Optional(CONF_CODE, description=_sv(values, CONF_CODE)): TextSelector(
+                TextSelectorConfig(type=TextSelectorType.PASSWORD)
+            ),
         }
     )
 
@@ -236,10 +197,25 @@ def _validate_code(data: dict[str, Any]) -> dict[str, str]:
     return {}
 
 
-def _validate_sensors(data: dict[str, Any]) -> dict[str, str]:
-    if not data.get(CONF_AWAY_SENSORS) and not data.get(CONF_NIGHT_SENSORS):
-        return {"base": "no_sensors"}
-    return {}
+def _sensors(data: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
+    """Leere Nacht-Liste = dieselben Sensoren wie Unterwegs. Verzögerte Sensoren müssen überwacht sein."""
+    away = list(data.get(CONF_AWAY_SENSORS) or [])
+    if not away:
+        return data, {"base": "no_sensors"}
+    night = list(data.get(CONF_NIGHT_SENSORS) or []) or list(away)
+    data[CONF_NIGHT_SENSORS] = night
+    watched = set(away) | set(night)
+    data[CONF_DELAYED_SENSORS] = [e for e in data.get(CONF_DELAYED_SENSORS) or [] if e in watched]
+    return data, {}
+
+
+def _automation(data: dict[str, Any]) -> dict[str, Any]:
+    """„Automatisch scharf?“ ist der Startwert des Schalters „Anwesenheits-Automatik“."""
+    data = dict(data)
+    data[AUTO_KEY] = bool(data.get(AUTO_KEY, True))
+    data[CONF_AUTO_ARM] = True
+    data[CONF_AUTO_DISARM] = True
+    return data
 
 
 def _keys(schema: vol.Schema) -> list[str]:
@@ -247,7 +223,7 @@ def _keys(schema: vol.Schema) -> list[str]:
 
 
 class SafeHomeConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Einrichtungsassistent."""
+    """Einrichtung mit fünf Fragen – alles Weitere später auf der Safe-Home-Seite."""
 
     VERSION = 1
 
@@ -256,51 +232,54 @@ class SafeHomeConfigFlow(ConfigFlow, domain=DOMAIN):
         self._title: str = NAME
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """1/5 – Welche Sensoren?"""
         errors: dict[str, str] = {}
-        if user_input is not None:
-            data = _clean(user_input, _keys(schema_security({})))
-            errors = _validate_code(data)
-            if not errors:
-                self._title = user_input.get(CONF_NAME) or NAME
-                data.pop(CONF_NAME, None)
-                data[CONF_CODE] = (data.get(CONF_CODE) or "").strip()
-                self._data.update(data)
-                return await self.async_step_sensors()
-        schema = vol.Schema(
-            {vol.Required(CONF_NAME, default=NAME): TextSelector()}
-        ).extend(schema_security(self._data).schema)
-        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
-
-    async def async_step_sensors(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        errors: dict[str, str] = {}
-        schema = schema_sensors(self._data)
+        schema = schema_sensors({**self._data, CONF_NAME: self._title}, with_name=True)
         if user_input is not None:
             data = _clean(user_input, _keys(schema))
-            errors = _validate_sensors(data)
+            self._title = (data.pop(CONF_NAME, None) or NAME).strip() or NAME
+            data, errors = _sensors(data)
             if not errors:
                 self._data.update(data)
-                return await self.async_step_delays()
-        return self.async_show_form(step_id="sensors", data_schema=schema, errors=errors)
+                return await self.async_step_outputs()
+        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
 
-    async def async_step_delays(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+    async def async_step_outputs(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """2/5 – Welche Sirene und welches Licht?"""
+        schema = schema_outputs(self._data)
         if user_input is not None:
-            self._data.update(user_input)
-            return await self.async_step_actions()
-        return self.async_show_form(step_id="delays", data_schema=schema_delays(self._data))
+            self._data.update(_clean(user_input, _keys(schema)))
+            return await self.async_step_notify()
+        return self.async_show_form(step_id="outputs", data_schema=schema)
 
-    async def async_step_actions(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        schema = schema_actions(self.hass, self._data)
+    async def async_step_notify(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """3/5 – Wer bekommt Meldungen?"""
+        schema = schema_notify(self.hass, self._data)
         if user_input is not None:
             self._data.update(_clean(user_input, _keys(schema)))
             return await self.async_step_automation()
-        return self.async_show_form(step_id="actions", data_schema=schema)
+        return self.async_show_form(step_id="notify", data_schema=schema)
 
     async def async_step_automation(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """4/5 – Automatisch scharf?"""
         schema = schema_automation(self._data)
         if user_input is not None:
-            self._data.update(_clean(user_input, _keys(schema)))
-            return self.async_create_entry(title=self._title, data={}, options=self._data)
+            self._data.update(_automation(_clean(user_input, _keys(schema))))
+            return await self.async_step_pin()
         return self.async_show_form(step_id="automation", data_schema=schema)
+
+    async def async_step_pin(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """5/5 – PIN?"""
+        schema = schema_pin(self._data)
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            data = _clean(user_input, _keys(schema))
+            data[CONF_CODE] = (data.get(CONF_CODE) or "").strip()
+            errors = _validate_code(data)
+            if not errors:
+                self._data.update(data)
+                return self.async_create_entry(title=self._title, data={}, options=self._data)
+        return self.async_show_form(step_id="pin", data_schema=schema, errors=errors)
 
     @staticmethod
     @callback
@@ -309,7 +288,7 @@ class SafeHomeConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class SafeHomeOptionsFlow(OptionsFlow):
-    """Einstellungen nachträglich ändern."""
+    """Die fünf Fragen der Einrichtung nachträglich ändern. Alles Weitere auf der Safe-Home-Seite."""
 
     @property
     def _values(self) -> dict[str, Any]:
@@ -322,38 +301,48 @@ class SafeHomeOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return self.async_show_menu(
             step_id="init",
-            menu_options=["sensors", "delays", "actions", "automation", "security"],
+            menu_options=["sensors", "outputs", "notify", "automation", "pin"],
         )
 
     async def async_step_sensors(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         schema = schema_sensors(self._values)
         errors: dict[str, str] = {}
         if user_input is not None:
-            data = _clean(user_input, _keys(schema))
-            errors = _validate_sensors(data)
+            data, errors = _sensors(_clean(user_input, _keys(schema)))
             if not errors:
                 return self._save(data)
         return self.async_show_form(step_id="sensors", data_schema=schema, errors=errors)
 
-    async def async_step_delays(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        if user_input is not None:
-            return self._save(user_input)
-        return self.async_show_form(step_id="delays", data_schema=schema_delays(self._values))
-
-    async def async_step_actions(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        schema = schema_actions(self.hass, self._values)
+    async def async_step_outputs(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        schema = schema_outputs(self._values)
         if user_input is not None:
             return self._save(_clean(user_input, _keys(schema)))
-        return self.async_show_form(step_id="actions", data_schema=schema)
+        return self.async_show_form(step_id="outputs", data_schema=schema)
+
+    async def async_step_notify(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        schema = schema_notify(self.hass, self._values)
+        if user_input is not None:
+            return self._save(_clean(user_input, _keys(schema)))
+        return self.async_show_form(step_id="notify", data_schema=schema)
 
     async def async_step_automation(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        schema = schema_automation(self._values, initial=False)
+        values = dict(self._values)
+        ctrl = getattr(self.config_entry, "runtime_data", None)
+        if ctrl is not None:
+            values[AUTO_KEY] = bool(ctrl.auto_mode)
+            values[CONF_NIGHT_AUTO] = bool(ctrl.night_auto)
+        schema = schema_automation(values)
         if user_input is not None:
-            return self._save(_clean(user_input, _keys(schema)))
+            data = _automation(_clean(user_input, _keys(schema)))
+            if ctrl is not None:
+                # Die Schalter „Anwesenheits-Automatik“ und „Nacht-Automatik“ direkt mitschalten
+                ctrl.set_auto_mode(data[AUTO_KEY])
+                ctrl.set_night_auto(bool(data.get(CONF_NIGHT_AUTO)))
+            return self._save(data)
         return self.async_show_form(step_id="automation", data_schema=schema)
 
-    async def async_step_security(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        schema = schema_security(self._values)
+    async def async_step_pin(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        schema = schema_pin(self._values)
         errors: dict[str, str] = {}
         if user_input is not None:
             data = _clean(user_input, _keys(schema))
@@ -361,4 +350,4 @@ class SafeHomeOptionsFlow(OptionsFlow):
             errors = _validate_code(data)
             if not errors:
                 return self._save(data)
-        return self.async_show_form(step_id="security", data_schema=schema, errors=errors)
+        return self.async_show_form(step_id="pin", data_schema=schema, errors=errors)

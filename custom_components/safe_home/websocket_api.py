@@ -16,6 +16,7 @@ from .frontend_resource import STATUS_KEY, async_register_now, get_status
 from .i18n import is_german, tr
 from .templates import catalog as template_catalog
 from .options import sanitize_options
+from . import routing
 
 
 def _alarm_entity(hass: HomeAssistant, entry_id: str) -> str | None:
@@ -83,6 +84,8 @@ def ws_get_config(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
         options["code"] = ""
     if "tts_enabled" not in entry.options:
         options["tts_enabled"] = bool(options.get("tts_entity")) and bool(options.get("media_players"))
+    # Benachrichtigungen als Tabelle: bei älteren Installationen aus den bisherigen Schaltern ableiten
+    options[routing.CONF_NOTIFY_MATRIX] = routing.matrix(options)
     controller = getattr(entry, "runtime_data", None)
     events = list(reversed(list(controller.events))) if controller else []
     connection.send_result(
@@ -100,6 +103,11 @@ def ws_get_config(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
             "version": VERSION,
             "mobile_apps": _mobile_apps(hass),
             "drill": controller.drill_info() if controller else {"active": False},
+            "probe": controller.last_probe() if controller else None,
+            "reports": controller.reports.all() if controller else [],
+            "vacation": controller.vacation.attributes() if controller else None,
+            "vacation_entity": er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"{entry.entry_id}_vacation"),
+            "notify_events": {ev: list(kinds) for ev, kinds in routing.EVENTS.items()},
             "template_catalog": template_catalog(is_german(hass)),
         },
     )
@@ -192,6 +200,7 @@ async def ws_test(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
         vol.Required("entry_id"): str,
         vol.Optional("entity_id"): str,
         vol.Optional("reset", default=False): bool,
+        vol.Optional("dry", default=False): bool,
     }
 )
 @websocket_api.async_response
@@ -205,10 +214,10 @@ async def ws_drill(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     if msg["reset"]:
         message = await controller.async_drill_reset()
     elif msg.get("entity_id"):
-        message = await controller.async_drill(msg["entity_id"])
+        message = await controller.async_drill(msg["entity_id"], dry=msg["dry"])
     else:
         message = ""
-    connection.send_result(msg["id"], {"message": message, "drill": controller.drill_info()})
+    connection.send_result(msg["id"], {"message": message, "drill": controller.drill_info(), "probe": controller.last_probe()})
 
 
 @websocket_api.require_admin

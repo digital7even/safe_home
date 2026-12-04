@@ -19,7 +19,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     c = entry.runtime_data
-    async_add_entities([AutoModeSwitch(c), NightAutoSwitch(c)])
+    async_add_entities([AutoModeSwitch(c), NightAutoSwitch(c), VacationSwitch(c)])
 
 
 class AutoModeSwitch(SafeHomeEntity, SwitchEntity):
@@ -68,3 +68,26 @@ class NightAutoSwitch(SafeHomeEntity, SwitchEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         self.controller.set_night_auto(False)
+
+
+class VacationSwitch(SafeHomeEntity, SwitchEntity):
+    """Urlaubsmodus: Anwesenheit vortäuschen, solange die Anlage scharf ist (Unterwegs oder Nacht)."""
+
+    _attr_translation_key = "vacation"
+
+    def __init__(self, controller) -> None:
+        super().__init__(controller, "vacation")
+
+    @property
+    def is_on(self) -> bool:
+        return self.controller.vacation.enabled
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return self.controller.vacation.attributes()
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        self.controller.vacation.set_enabled(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        self.controller.vacation.set_enabled(False)

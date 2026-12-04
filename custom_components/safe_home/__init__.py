@@ -97,6 +97,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     except Exception:  # noqa: BLE001
         _LOGGER.exception("Safe-Home-Seite in der Seitenleiste konnte nicht angelegt werden")
     async_register_websocket(hass)
+    # Kamerabilder der Alarmberichte
+    try:
+        from .reports import register_view  # noqa: PLC0415
+
+        register_view(hass)
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("Ansicht für Kamerabilder der Alarmberichte konnte nicht angelegt werden")
     # Design „Safe Home“ für das Benutzerprofil
     from .theme import async_register_theme  # noqa: PLC0415
 

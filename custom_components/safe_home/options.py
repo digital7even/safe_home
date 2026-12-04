@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from . import whatsapp as wa
+from . import routing, whatsapp as wa
 from .i18n import is_german, tr
 from .templates import clean_names, clean_templates
 from .const import (
@@ -38,7 +38,9 @@ from .const import (
 )
 
 _ENTITY_RE = re.compile(r"^[a-z_]+\.[a-z0-9_]+$")
+_ZONE_ID = re.compile(r"^z[1-9][0-9]{0,3}$")
 _TIME_RE = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)(:([0-5]\d))?$")
+_VAC_TIMES = ("vacation_start", "vacation_end", "vacation_cover_open", "vacation_cover_close")
 _MAX_SECONDS = {"trigger_time": 86400, "siren_duration": 7200, "night_rearm_delay": 240, "tts_entry_repeat": 60, "code_max_attempts": 20, "code_lockout_minutes": 120, "battery_threshold": 90}
 
 
@@ -78,8 +80,11 @@ def sanitize_options(raw: dict[str, Any], hass: Any = None) -> tuple[dict[str, A
             continue
 
         if key == "pin_areas_off":
-            out[key] = [a for a in (value if isinstance(value, list) else []) if isinstance(a, str) and a in ("main", "z1", "z2", "z3")]
+            out[key] = [a for a in (value if isinstance(value, list) else []) if isinstance(a, str) and (a == "main" or _ZONE_ID.match(a))]
             continue
+
+        if key == "notify_matrix":
+            continue  # wird am Ende geprüft (braucht die Smartphones)
 
         if key == CONF_PINS:
             if CONF_PINS not in raw and str(raw.get(CONF_CODE) or "").strip():
@@ -158,7 +163,7 @@ def sanitize_options(raw: dict[str, Any], hass: Any = None) -> tuple[dict[str, A
         errors[CONF_CODE] = tr(hass, "Der PIN muss mindestens 4 Zeichen lang sein")
     if out[CONF_OPEN_POLICY] not in (OPEN_POLICY_BYPASS, OPEN_POLICY_BLOCK):
         out[CONF_OPEN_POLICY] = OPEN_POLICY_BYPASS
-    for key in (CONF_NIGHT_START, CONF_NIGHT_END, CONF_SIREN_TIME_START, CONF_SIREN_TIME_END):
+    for key in (CONF_NIGHT_START, CONF_NIGHT_END, CONF_SIREN_TIME_START, CONF_SIREN_TIME_END, *_VAC_TIMES):
         match = _TIME_RE.match(out[key])
         if not match:
             errors[key] = tr(hass, "Uhrzeit im Format HH:MM")
@@ -196,6 +201,10 @@ def sanitize_options(raw: dict[str, Any], hass: Any = None) -> tuple[dict[str, A
     out[CONF_SIREN_EXCLUDED] = [e for e in out[CONF_SIREN_EXCLUDED] if e in monitored]
     known = monitored | {i["entity"] for i in out[CONF_HH_SENSORS]}
     out[CONF_SENSOR_TYPES] = {e: t for e, t in out[CONF_SENSOR_TYPES].items() if e in known}
+    # Benachrichtigungen als Tabelle – die alten Einzel-Schalter werden daraus nachgeführt
+    matrix = routing.clean_matrix(raw.get(routing.CONF_NOTIFY_MATRIX), out)
+    out[routing.CONF_NOTIFY_MATRIX] = matrix
+    routing.sync_flags(out)
 
     return out, errors
 
@@ -237,7 +246,7 @@ def _clean_pins(value: Any, errors: dict[str, str], hass: Any) -> list[dict[str,
         if kind == "guest" and not name:
             errors[CONF_PINS] = tr(hass, "Bitte für jeden Gast-PIN einen Namen eingeben")
         raw_areas = item.get("areas")
-        areas = None if raw_areas is None else [str(a)[:8] for a in raw_areas if isinstance(a, str)][:4]
+        areas = None if raw_areas is None else [str(a)[:8] for a in raw_areas if isinstance(a, str)][:200]
         if areas is not None and not areas:
             errors[CONF_PINS] = tr(hass, "{name}: mindestens einen Bereich auswählen", name=label)
         clean.append({
@@ -372,20 +381,20 @@ def _clean_household(value: Any, errors: dict[str, str], hass: Any) -> list[dict
 
 
 def _clean_zones(value: Any, out: dict[str, Any], errors: dict[str, str], hass: Any) -> list[dict[str, Any]]:
-    """Teilbereiche (max. 3). Jeder Sensor gehört genau einem Bereich – Hauptbereich oder Teilbereich."""
-    from .zone import MAX_ZONES, ZONE_DEFAULTS, ZONE_IDS  # noqa: PLC0415
+    """Teilbereiche (beliebig viele). Ein Sensor darf mehreren Bereichen gehören (Hauptbereich und Teilbereiche) –
+    er löst nur in den Bereichen aus, die gerade scharf sind."""
+    from .zone import ZONE_DEFAULTS, ZONE_ID_RE, next_zone_id  # noqa: PLC0415
 
     zones: list[dict[str, Any]] = []
-    used_ids: set[str] = set()
-    taken: set[str] = set()
     items = [z for z in (value if isinstance(value, list) else []) if isinstance(z, dict)]
-    if len(items) > MAX_ZONES:
-        errors[CONF_ZONES] = tr(hass, "Höchstens 3 Teilbereiche")
-        items = items[:MAX_ZONES]
+    # Vorhandene IDs zuerst reservieren, damit neue Teilbereiche keine bestehende ID bekommen
+    used_ids: set[str] = set()
+    valid = [str(z.get("id") or "") for z in items]
+    reserved = {i for i in valid if ZONE_ID_RE.match(i) and valid.count(i) == 1}
     for raw in items:
         zid = str(raw.get("id") or "")
-        if zid not in ZONE_IDS or zid in used_ids:
-            zid = next(i for i in ZONE_IDS if i not in used_ids)
+        if zid not in reserved or zid in used_ids:
+            zid = next_zone_id(used_ids | reserved)
         used_ids.add(zid)
         name = str(raw.get("name") or "").strip()[:40]
         if not name:
@@ -401,8 +410,7 @@ def _clean_zones(value: Any, out: dict[str, Any], errors: dict[str, str], hass: 
                     errors[CONF_ZONES] = tr(hass, "Ungültige Entität: {item}", item=item)
             return res
 
-        sensors = [e for e in _ents("sensors") if e not in taken]
-        taken.update(sensors)
+        sensors = _ents("sensors")
 
         def _num(key: str) -> int:
             try:
@@ -444,8 +452,4 @@ def _clean_zones(value: Any, out: dict[str, Any], errors: dict[str, str], hass: 
         if zone["presence_enabled"] and not zone["persons"]:
             errors[CONF_ZONES] = tr(hass, "{name}: Personen für die Anwesenheit auswählen", name=name)
         zones.append(zone)
-    # Sensoren eines Teilbereichs gehören nicht mehr zum Hauptbereich
-    if taken:
-        for key in ("away_sensors", "night_sensors", "delayed_sensors"):
-            out[key] = [e for e in out.get(key, []) if e not in taken]
     return zones

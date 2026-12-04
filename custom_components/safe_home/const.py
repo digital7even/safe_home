@@ -7,7 +7,7 @@ from typing import Final
 DOMAIN: Final = "safe_home"
 NAME: Final = "Safe Home"
 MANUFACTURER: Final = "Digital7even"
-VERSION: Final = "1.23.0"
+VERSION: Final = "1.27.0"
 
 # Frontend
 FRONTEND_URL_BASE: Final = "/safe_home_static"
@@ -79,7 +79,7 @@ CONF_HH_NOTIFY: Final = "household_notify"  # Push bei Haushalts-Alarm
 CONF_HH_WHATSAPP: Final = "whatsapp_household"  # WhatsApp bei Haushalts-Alarm
 CONF_HH_RESOLVED: Final = "household_resolved"  # Entwarnung, wenn der Zustand endet
 
-# Teilbereiche (bis zu 3, z. B. Garage) – nur Scharf/Unscharf, eigene Sensoren und Zeiten
+# Teilbereiche (beliebig viele, z. B. Garage) – nur Scharf/Unscharf, eigene Sensoren und Zeiten
 CONF_ZONES: Final = "zones"
 CONF_UI_THEME: Final = "ui_theme"  # "safe_home" = eigenes Design, "ha" = Home-Assistant-Design (Beta)
 CONF_PINS_ENABLED: Final = "pins_enabled"  # PIN-Funktion insgesamt an/aus
@@ -90,6 +90,17 @@ CONF_PIN_AREAS_OFF: Final = "pin_areas_off"  # Bereiche ohne PIN ("main" = Haupt
 CONF_PINS: Final = "pins"  # [{id, type: user|guest, user_id, name, code, start, end, enabled}] – ersetzt den allgemeinen PIN
 CONF_WEEK_ENABLED: Final = "week_enabled"  # Wochenplan (Kernzeiten) – nur aktiv, wenn „Anwesenheit“ aus ist
 CONF_WEEK_PLAN: Final = "week_plan"  # 7 Tage × [[start_min, ende_min, "away"|"night"], …]
+
+# Benachrichtigungen als Tabelle (Ereignisse × Kanäle) – siehe routing.py
+CONF_NOTIFY_MATRIX: Final = "notify_matrix"
+
+# Urlaubsmodus: Anwesenheit vortäuschen, solange die Anlage scharf ist (Unterwegs oder Nacht)
+CONF_VAC_LIGHTS: Final = "vacation_lights"
+CONF_VAC_START: Final = "vacation_start"
+CONF_VAC_END: Final = "vacation_end"
+CONF_VAC_COVERS: Final = "vacation_covers"
+CONF_VAC_COVER_OPEN: Final = "vacation_cover_open"
+CONF_VAC_COVER_CLOSE: Final = "vacation_cover_close"
 
 # WhatsApp (TextMeBot)
 CONF_WA_ENABLED: Final = "whatsapp_enabled"
@@ -177,6 +188,13 @@ DEFAULTS: Final[dict] = {
     CONF_WA_MESSAGE: "",  # leer = Standardtext in der Systemsprache
     CONF_WA_ALL_CLEAR: True,
     CONF_WA_OTHER: False,
+    CONF_NOTIFY_MATRIX: None,  # None = aus den Einzel-Schaltern abgeleitet
+    CONF_VAC_LIGHTS: [],
+    CONF_VAC_START: "18:00:00",
+    CONF_VAC_END: "23:30:00",
+    CONF_VAC_COVERS: [],
+    CONF_VAC_COVER_OPEN: "07:30:00",
+    CONF_VAC_COVER_CLOSE: "20:00:00",
     CONF_PERSONS: [],
     CONF_AUTO_ARM: True,
     CONF_AUTO_ARM_DELAY: 120,
@@ -213,6 +231,7 @@ ACTION_SILENCE: Final = "SAFE_HOME_SILENCE"
 ACTION_DISARM: Final = "SAFE_HOME_DISARM"
 
 MAX_EVENTS: Final = 30
+MAX_REPORTS: Final = 10  # gespeicherte Alarmberichte (bleiben über einen Neustart erhalten)
 STORAGE_VERSION: Final = 1
 
 

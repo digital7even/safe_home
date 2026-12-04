@@ -8,6 +8,7 @@ von hier und werden über ein Dispatcher-Signal aktualisiert.
 
 from __future__ import annotations
 
+import asyncio
 from collections import deque
 from collections.abc import Callable
 from datetime import datetime, time, timedelta
@@ -34,8 +35,12 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from . import routing
 from . import templates as tpl_mod
 from . import whatsapp as wa
+from .nextevent import next_event as _next_event
+from .reports import ReportBook
+from .vacation import Vacation
 from .zone import SafeHomeZone
 from .i18n import date_format, is_german, tr
 
@@ -197,6 +202,18 @@ class SafeHomeController:
         self._entry_timers: dict[str, Callable[[], None]] = {}
         self._wrong_codes: int = 0  # falsche PIN-Eingaben in Folge
         self._battery_map: dict[str, str] = {}  # Batterie-Entität -> überwachter Sensor
+        # Alarmberichte (die letzten zehn bleiben über einen Neustart erhalten) und Urlaubsmodus
+        self.reports = ReportBook(self)
+        self.vacation = Vacation(self)
+        # Gemeinsame Meldung, wenn derselbe Sensor in mehreren scharfen Bereichen auslöst
+        self._alarm_group: dict[str, Any] | None = None
+        # Zeitpunkte für „Was passiert als Nächstes?“
+        self.auto_arm_at: datetime | None = None
+        self.night_rearm_at: datetime | None = None
+        self._alarm_end_at: datetime | None = None
+        self._siren_end_at: datetime | None = None
+        self._wa_also: str = ""  # Zusatzzeile der WhatsApp-Alarmnachricht (weitere Bereiche)
+        self._dry_timer: Callable[[], None] | None = None
         self.battery_low: dict[str, int | None] = {}  # Sensor -> Ladestand (None = nur „schwach“)
         self._battery_notified: set[str] = set()
         self.code_locked_until: datetime | None = None  # PIN-Eingabe gesperrt bis
@@ -215,6 +232,86 @@ class SafeHomeController:
         if value is None:
             return DEFAULTS.get(key)
         return value
+
+    def channels(self, event: str) -> set[str]:
+        """Kanäle eines Ereignisses laut Benachrichtigungs-Tabelle (Smartphones, „whatsapp“, „speech“)."""
+        return routing.channels(dict(self.entry.options), event)
+
+    @property
+    def dry(self) -> bool:
+        """Probelauf: Alarm läuft komplett durch, aber ohne Sirene – Meldungen tragen „TEST“."""
+        return bool(self.drill and self.drill.get("dry"))
+
+    def state_mode_armed(self) -> bool:
+        """Hauptbereich scharf (Unterwegs oder Nacht) – auch während Eingangsverzögerung oder Alarm."""
+        return self.state in ARMED_STATES or (self.state in (S.PENDING, S.TRIGGERED) and self.armed_mode in MODE_TO_STATE)
+
+    def alarm_ends_at(self) -> datetime | None:
+        return self._alarm_end_at if self._timer_alarm else None
+
+    def siren_ends_at(self) -> datetime | None:
+        return self._siren_end_at if self._timer_siren else None
+
+    def next_event(self) -> dict[str, Any] | None:
+        try:
+            return _next_event(self)
+        except Exception:  # noqa: BLE001 – eine Anzeige darf die Alarmanlage nie stören
+            _LOGGER.debug("next_event", exc_info=True)
+            return None
+
+    def area_label(self, area: str) -> str:
+        """Name eines Bereichs für Meldungen und Berichte."""
+        if area == "main":
+            mode = self.armed_mode or self.active_mode
+            return f"{self.t('Hauptbereich')} ({self.ml(mode)})" if mode else self.t("Hauptbereich")
+        zone = self.zones.get(area)
+        return zone.name if zone else area
+
+    # -- Gemeinsame Meldung bei Alarm in mehreren Bereichen -----------------
+    def _group_join(self, area: str, sensors: list[str]) -> bool:
+        """True = dieser Bereich meldet (führt), False = gehört zur Meldung eines anderen Bereichs.
+
+        Löst derselbe Sensor in mehreren scharfen Bereichen aus (z. B. Garagentor im Hauptbereich und
+        im Teilbereich „Garage“), gibt es eine gemeinsame Meldung mit allen Bereichen.
+        """
+        now = dt_util.utcnow()
+        g = self._alarm_group
+        if (
+            g is not None
+            and not g["sent"]
+            and (now - g["at"]).total_seconds() < 5
+            and set(sensors) & g["sensors"]
+            and area not in g["areas"]
+        ):
+            g["areas"].append(area)
+            g["sensors"] |= set(sensors)
+            return False
+        self._alarm_group = {"at": now, "sensors": set(sensors), "areas": [area], "sent": False, "leader": area}
+        return True
+
+    async def _group_wait(self, area: str) -> list[str]:
+        """Führender Bereich: kurz warten, bis weitere Bereiche desselben Sensors dazugekommen sind.
+        Gibt die Namen der übrigen Bereiche zurück."""
+        g = self._alarm_group
+        if g is None or g["leader"] != area:
+            return []
+        await asyncio.sleep(0.4)
+        g["sent"] = True
+        return [self.area_label(a) for a in g["areas"] if a != area]
+
+    def tamper_once(self, entity_id: str) -> bool:
+        """Sensor in mehreren scharfen Bereichen nicht erreichbar: nur eine Meldung."""
+        now = dt_util.utcnow()
+        seen = getattr(self, "_tamper_seen", {})
+        self._tamper_seen = {e: t for e, t in seen.items() if (now - t).total_seconds() < 30}
+        if entity_id in self._tamper_seen:
+            return False
+        self._tamper_seen[entity_id] = now
+        return True
+
+    def _group_follower(self, area: str) -> bool:
+        g = self._alarm_group
+        return g is not None and area in g["areas"] and g["leader"] != area
 
     @property
     def away_sensors(self) -> list[str]:
@@ -345,6 +442,15 @@ class SafeHomeController:
         detail = self.tpl(f"speech_{typ}", self.t(SENSOR_SPEECH[typ], name=name), sensor=name)
         return self.tpl("tts_alarm", f"{head} {detail} {tail}", headline=head, detail=detail, sensor=name, cause=cause, zone=zone or "")
 
+    def entity_names(self) -> dict[str, str]:
+        """Anzeigenamen aller Sensoren und Personen dieser Alarmanlage – so, wie Safe Home sie selbst anzeigt
+        (eigener Name, sonst Anzeigename aus Home Assistant). Für Apps, die nicht alle Zustände kennen."""
+        ids: set[str] = set(self.all_sensors) | set(self.away_sensors) | set(self.night_sensors) | set(self.persons)
+        ids |= set(self.open_sensors()) | set(self.bypassed) | set(self.household_alerts) | set(self.battery_low) | set(self.trigger_sensors)
+        for z in self.zones.values():
+            ids |= set(getattr(z, "trigger_sensors", []) or [])
+        return {e: self.friendly(e) for e in sorted(ids) if e}
+
     def friendly(self, entity_id: str) -> str:
         alias = self.sensor_names().get(entity_id)
         if alias:
@@ -362,10 +468,14 @@ class SafeHomeController:
         stored = await self._store.async_load() or {}
         # Je Modul gibt es genau EINEN An/Aus-Schalter („Home-Zone“ bzw. „Nachtzeit“). Die Werte aus
         # der Einrichtung sind nur der Startwert einer neuen Installation.
-        self.auto_mode = bool(stored.get("auto_mode", bool(self.opt(CONF_AUTO_ARM) or self.opt(CONF_AUTO_DISARM))))
+        initial = self.entry.options.get("auto_mode_initial")
+        if initial is None:
+            initial = bool(self.opt(CONF_AUTO_ARM) or self.opt(CONF_AUTO_DISARM))
+        self.auto_mode = bool(stored.get("auto_mode", bool(initial)))
         self.night_auto = bool(stored.get("night_auto", self.opt(CONF_NIGHT_AUTO)))
         for item in stored.get("events", [])[-MAX_EVENTS:]:
             self.events.append(item)
+        self.reports.load(stored.get("reports"))
 
         restored_mode = stored.get("armed_mode")
         if stored.get("state") in (
@@ -414,6 +524,7 @@ class SafeHomeController:
                 zone = SafeHomeZone(self, cfg)
                 self.zones[zone.id] = zone
                 zone.start((stored.get("zones") or {}).get(zone.id))
+        self.vacation.start(bool(stored.get("vacation", False)))
         self._battery_notified = set(stored.get("battery_notified", []))
         self._setup_battery()
         hh = [item["entity"] for item in self.household_items()]
@@ -469,6 +580,7 @@ class SafeHomeController:
         self._cancel_night_rearm()
         self._wa_cancel()
         self._stop_entry_announcements()
+        self.vacation.stop()
         for zone in self.zones.values():
             zone.stop()
         for tr in self._wa_zone.values():
@@ -507,6 +619,7 @@ class SafeHomeController:
                 await self._async_notify(
                     self.tpl("push_blocked_title", self.t("⚠️ Scharfschalten blockiert"), **vals),
                     self.tpl("push_blocked", self.t("{mode} konnte nicht aktiviert werden ({source}). Offen: {names}", mode=self.ml(mode), source=source, names=names), **vals),
+                    event="warning",
                 )
                 self._async_update()
                 return False
@@ -544,6 +657,7 @@ class SafeHomeController:
                     mode=self.ml(mode),
                     names=names,
                 ),
+                event="warning",
             )
         return True
 
@@ -558,8 +672,9 @@ class SafeHomeController:
         await self._async_sirens(False)
         if not self.any_zone_alarm():
             await self._async_restore_lights()
-        if self.drill and self.drill["kind"] == "alarm" and not self.drill.get("zone"):
-            self.drill = None
+        if previous in (S.TRIGGERED, S.PENDING):
+            self.reports.end("main", source)
+        self.vacation.lights_off()
         self.state = S.DISARMED
         self.armed_mode = None
         self.arming_target = None
@@ -575,7 +690,7 @@ class SafeHomeController:
         self._wa_cancel()
         if self._wa_alarm_active:
             self._wa_alarm_active = False
-            if self.opt(CONF_WA_ALL_CLEAR) and self._wa_notified:
+            if routing.WHATSAPP in self.channels("all_clear") and self._wa_notified:
                 text = self.tpl(
                     "wa_all_clear",
                     self.t(
@@ -593,14 +708,18 @@ class SafeHomeController:
         if previous != S.DISARMED:
             self._log("disarmed", self.t("Zuhause – unscharf ({source})", source=source))
             self._fire_state_event()
-            if previous in (S.TRIGGERED, S.PENDING) or self.opt(
-                CONF_NOTIFY_STATE_CHANGES
-            ):
+            ev = "all_clear" if previous in (S.TRIGGERED, S.PENDING) else "state"
+            if self.channels(ev):
                 await self._async_notify(
                     self.tpl("push_disarmed_title", self.t("🏠 Safe Home unscharf"), source=source),
                     self.tpl("push_disarmed", self.t("Modus Zuhause aktiv. Ausgelöst durch: {source}", source=source), source=source),
                     critical=False,
+                    whatsapp=ev == "state",
+                    event=ev,
                 )
+        if self.drill and self.drill["kind"] == "alarm" and not self.drill.get("zone"):
+            self.drill = None
+        self._wa_also = ""
         self._async_update()
 
     async def async_trigger(self, cause: str, source: str | None = None, panic: bool = False) -> None:
@@ -616,6 +735,11 @@ class SafeHomeController:
         self.triggered_at = dt_util.utcnow()
         self.last_changed_by = source
         self._log("triggered", self.t("ALARM: {cause}", cause=cause))
+        lead = self._group_join("main", list(self.trigger_sensors))
+        if self.reports.start("main", self.area_label("main"), cause, self.armed_mode, list(self.trigger_sensors), test=self.dry):
+            cams = list(self.opt(CONF_CAMERAS) or [])
+            if cams:
+                self.hass.async_create_task(self.reports.async_snapshot(cams[0]))
         self._fire_state_event()
         self.hass.bus.async_fire(
             EVENT_TRIGGERED,
@@ -639,20 +763,30 @@ class SafeHomeController:
             self._log("info", self.t("Stiller Alarm – Sirene bleibt aus: {reason}", reason=reason))
             self._async_update()
         await self._async_alarm_lights()
+        if not lead and self._group_follower("main"):
+            # Gleicher Sensor auch in einem Teilbereich: dessen Meldung nennt beide Bereiche
+            self._log("info", self.t("Gemeinsame Meldung mit {zone}", zone=self.area_label(self._alarm_group["leader"])))
+            self._wa_alarm_active = True
+            self._start_alarm_timers()
+            return
+        others = await self._group_wait("main")
+        also = (" " + self.t("Auch im Bereich: {zones}.", zones=", ".join(others))) if others else ""
         await self._async_alarm_announcement(self.alarm_speech(list(self.trigger_sensors), cause), reason)
         await self._async_persistent(
             self.t("🚨 Safe Home Alarm"),
-            f"{cause} – {dt_util.as_local(self.triggered_at).strftime(date_format(self.hass))}",
+            f"{cause} – {dt_util.as_local(self.triggered_at).strftime(date_format(self.hass))}{also}",
         )
         avals = {"cause": cause, "mode": self.ml(self.armed_mode), "sensor": self._wa_sensor_text()}
         await self._async_notify(
             self.tpl("push_alarm_title", self.t("🚨 ALARM – Safe Home"), **avals),
-            self.tpl("push_alarm", self.t("{cause}. Modus: {mode}.", cause=cause, mode=self.ml(self.armed_mode)), **avals),
+            self.tpl("push_alarm", self.t("{cause}. Modus: {mode}.", cause=cause, mode=self.ml(self.armed_mode)), **avals) + also,
             critical=True,
             with_actions=True,
             with_camera=True,
             whatsapp=False,
+            event="alarm",
         )
+        self._wa_also = also.strip()
         self._wa_start_alarm()
 
         self._start_alarm_timers()
@@ -683,6 +817,7 @@ class SafeHomeController:
         if self.siren_active:
             await self._async_sirens(False, "*")
             self._log("info", self.t("Sirene stummgeschaltet ({source})", source=source))
+            self.reports.step("silenced", self.t("Sirene stummgeschaltet ({source})", source=source))
             self._async_update()
 
     # -- PINs ----------------------------------------------------------
@@ -850,7 +985,7 @@ class SafeHomeController:
             txt = self.t("Batterie schwach: {name} ({level} %)", name=name, level=level) if level is not None else self.t("Batterie schwach: {name}", name=name)
             self._log("warning", txt)
             self._async_update()
-            if self.opt(CONF_BATTERY_NOTIFY):
+            if self.channels("battery"):
                 self.hass.async_create_task(
                     self._async_notify(
                         self.tpl("push_battery_title", self.t("🔋 Batterie schwach"), sensor=name, level="?" if level is None else level),
@@ -861,6 +996,7 @@ class SafeHomeController:
                             level="?" if level is None else level,
                         ),
                         critical=False,
+                        event="battery",
                     )
                 )
             return
@@ -939,11 +1075,12 @@ class SafeHomeController:
             )
             return
         self._async_update()
-        if self.opt(CONF_NOTIFY_WRONG_CODE):
+        if self.channels("pin"):
             await self._async_notify(
                 self.tpl("push_wrong_code_title", self.t("🔐 Falscher PIN"), action=action),
                 self.tpl("push_wrong_code", self.t("Es wurde ein falscher PIN eingegeben ({action}).", action=action), action=action),
                 critical=False,
+                event="pin",
             )
 
     async def async_test(self, kind: str) -> str:
@@ -1058,7 +1195,7 @@ class SafeHomeController:
         self._log("armed", self.t("{mode} – scharf ({source})", mode=self.ml(mode), source=source))
         self._fire_state_event()
         self._async_update()
-        if self.opt(CONF_NOTIFY_STATE_CHANGES):
+        if self.channels("state"):
             icon = "🌙" if mode == MODE_NIGHT else "🛡️"
             count = len(self.sensors_for_mode(mode)) - len(self.bypassed)
             svals = {"icon": icon, "mode": self.ml(mode), "source": source, "count": count}
@@ -1067,6 +1204,7 @@ class SafeHomeController:
                     self.tpl("push_armed_title", f"{icon} Safe Home: {self.ml(mode)}", **svals),
                     self.tpl("push_armed", self.t("Alarmanlage ist scharf ({source}). {count} Sensoren aktiv.", source=source, count=count), **svals),
                     critical=False,
+                    event="state",
                 )
             )
 
@@ -1121,6 +1259,7 @@ class SafeHomeController:
         alarm = self.alarm_duration()
         if alarm > 0:
             self._timer_alarm = async_call_later(self.hass, alarm, self._trigger_time_elapsed)
+            self._alarm_end_at = dt_util.utcnow() + timedelta(seconds=alarm)
         self._start_siren_timer()
 
     @callback
@@ -1131,6 +1270,7 @@ class SafeHomeController:
         alarm = self.alarm_duration()
         if siren > 0 and (alarm == 0 or siren < alarm):
             self._timer_siren = async_call_later(self.hass, siren, self._siren_time_elapsed)
+            self._siren_end_at = dt_util.utcnow() + timedelta(seconds=siren)
 
     @callback
     def _siren_time_elapsed(self, _now: datetime | None = None) -> None:
@@ -1167,6 +1307,7 @@ class SafeHomeController:
             self.state = MODE_TO_STATE[mode]
             self.trigger_cause = None
             self._log("armed", self.t("Alarmzeit abgelaufen – wieder {mode}", mode=self.ml(mode)))
+            self.reports.end("main", self.t("Alarmzeit abgelaufen – wieder {mode}", mode=self.ml(mode)))
             self._fire_state_event()
         else:
             self._log("info", self.t("Alarmzeit abgelaufen – Sirene aus, Alarm bleibt bestehen"))
@@ -1194,7 +1335,7 @@ class SafeHomeController:
             and self.state in ARMED_STATES
         ):
             self._log("warning", self.t("Sensor nicht erreichbar: {name}", name=self.friendly(entity_id)))
-            if self.opt(CONF_TAMPER_NOTIFY):
+            if self.channels("tamper") and self.tamper_once(entity_id):
                 self.hass.async_create_task(
                     self._async_notify(
                         self.tpl("push_tamper_title", self.t("📡 Sensor nicht erreichbar"), sensor=self.friendly(entity_id), zone=self.name),
@@ -1205,6 +1346,7 @@ class SafeHomeController:
                             zone=self.name,
                         ),
                         critical=False,
+                        event="tamper",
                     )
                 )
             self._async_update()
@@ -1227,6 +1369,7 @@ class SafeHomeController:
             return
 
         if self.state == S.TRIGGERED:
+            self.reports.sensor(entity_id)
             self._late_siren(entity_id)
             self._async_update(save=False)
             return
@@ -1298,6 +1441,7 @@ class SafeHomeController:
                     self._timer_auto_arm = async_call_later(
                         self.hass, delay, self._auto_arm_elapsed
                     )
+                    self.auto_arm_at = dt_util.utcnow() + timedelta(seconds=delay)
                 else:
                     self.hass.async_create_task(
                         self.async_arm(MODE_AWAY, self.t("Automatik: Alle unterwegs"), skip_delay=True, auto=True)
@@ -1352,11 +1496,13 @@ class SafeHomeController:
             return
         self._log("info", self.t("Nachtmodus wird in {minutes} Minuten wieder aktiviert", minutes=minutes))
         self._timer_night_rearm = async_call_later(self.hass, minutes * 60, self._night_rearm_elapsed)
+        self.night_rearm_at = dt_util.utcnow() + timedelta(minutes=minutes)
         self._async_update()
 
     @callback
     def _night_rearm_elapsed(self, _now: datetime | None = None) -> None:
         self._timer_night_rearm = None
+        self.night_rearm_at = None
         if (
             self.state == S.DISARMED
             and self.night_active
@@ -1372,10 +1518,12 @@ class SafeHomeController:
         if self._timer_night_rearm:
             self._timer_night_rearm()
             self._timer_night_rearm = None
+        self.night_rearm_at = None
 
     @callback
     def _auto_arm_elapsed(self, _now: datetime | None = None) -> None:
         self._timer_auto_arm = None
+        self.auto_arm_at = None
         if self.people_home == 0 and self.state in (S.DISARMED, S.ARMED_NIGHT):
             # Exit-Verzögerung überspringen: Bewohner sind bereits weg
             self.hass.async_create_task(
@@ -1469,9 +1617,16 @@ class SafeHomeController:
         früher passierte das bei jedem Umschalten auf Zuhause.
         """
         ours = {e for ents in self._siren_sources.values() for e in ents}
+        if on and self.dry:
+            names = ", ".join(self.friendly(e) for e in self.sirens_for(source)) or self.t("keine")
+            self._log("info", self.t("Probelauf: Sirene bleibt aus ({names})", names=names))
+            self.reports.step("siren_on", self.t("Probelauf: Sirene bleibt aus ({names})", names=names), ok=True)
+            return
         if on:
-            targets = self.sirens_for(source)
-            self._siren_sources[source] = targets
+            wanted = self.sirens_for(source)
+            self._siren_sources[source] = wanted
+            # Läuft schon für einen anderen Bereich: nicht noch einmal einschalten
+            targets = [e for e in wanted if e not in ours]
         elif source == "*":
             candidates = sorted(ours | set(self.opt(CONF_SIRENS) or []))
             self._siren_sources.clear()
@@ -1487,6 +1642,7 @@ class SafeHomeController:
         self.siren_active = any(self._siren_sources.values())
         if not targets:
             return
+        names = ", ".join(self.friendly(e) for e in targets)
         try:
             await self.hass.services.async_call(
                 "homeassistant",
@@ -1494,11 +1650,15 @@ class SafeHomeController:
                 {ATTR_ENTITY_ID: targets},
                 blocking=False,
             )
+            self.reports.step("siren_on" if on else "siren_off", (self.t("Sirene an: {names}", names=names) if on else self.t("Sirene aus: {names}", names=names)), ok=True)
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Sirene konnte nicht geschaltet werden: %s", err)
+            self.reports.step("siren_on" if on else "siren_off", self.t("Sirene: {err}", err=err), ok=False)
 
     async def _async_alarm_lights(self) -> None:
         lights = list(self.opt(CONF_ALARM_LIGHTS) or [])
+        if lights:
+            self.reports.step("lights", self.t("Alarmlicht: {names}", names=", ".join(self.friendly(e) for e in lights)), ok=True)
         self._lights_on_by_alarm = []
         for light in lights:
             st = self.hass.states.get(light)
@@ -1550,7 +1710,7 @@ class SafeHomeController:
 
     async def _async_alarm_announcement(self, message: str, silent_reason: str | None) -> None:
         """Alarm-Durchsage – unabhängig von den Sirenen-Regeln, außer es ist so eingestellt."""
-        if not self.tts_enabled:
+        if routing.SPEECH not in self.channels("alarm"):
             return
         if silent_reason is not None and not self.opt(CONF_TTS_SILENT):
             self._log("info", self.t("Keine Ansage – stiller Alarm: {reason}", reason=silent_reason))
@@ -1564,7 +1724,11 @@ class SafeHomeController:
     async def _async_speak(self, message: str, force: bool = False) -> None:
         if not force and not self.tts_enabled:
             return
+        if self.dry:
+            message = f"{self.t('Test.')} {message}"
         players, alexa = self.speech_targets()
+        if players or alexa:
+            self.reports.step("speech", self.t("Ansage: {text}", text=message[:90]), ok=True)
         if alexa:
             # Alexa Media Player: Standard-Alexa-Stimme, kein TTS-Dienst
             try:
@@ -1596,6 +1760,8 @@ class SafeHomeController:
             _LOGGER.warning("Sprachausgabe fehlgeschlagen: %s", err)
 
     async def _async_persistent(self, title: str, message: str) -> None:
+        if self.dry:
+            title = f"🧪 TEST · {title}"
         try:
             await self.hass.services.async_call(
                 "persistent_notification",
@@ -1619,13 +1785,25 @@ class SafeHomeController:
         with_camera: bool = False,
         whatsapp: bool = True,
         zone_id: str | None = None,
+        event: str | None = None,
     ) -> None:
-        if whatsapp and self.opt(CONF_WA_ENABLED) and self.opt(CONF_WA_OTHER):
+        """Push an die Smartphones (und WhatsApp für weitere Meldungen).
+
+        event = Zeile der Benachrichtigungs-Tabelle: dann gehen Push und WhatsApp nur an die dort
+        angehakten Kanäle. Ohne event (Tests, PIN-Sperre) wie bisher an alle Smartphones.
+        """
+        if self.dry:
+            title = f"🧪 TEST · {title}"
+        chans = self.channels(event) if event else None
+        wa_other = (routing.WHATSAPP in chans) if chans is not None else (self.opt(CONF_WA_ENABLED) and self.opt(CONF_WA_OTHER))
+        if whatsapp and wa_other:
             # Weitere Meldungen (Schaltungen, Sabotage, falscher PIN …) an die Sofort-Empfänger
             for rec in self._wa_recipients():
                 if rec.delay == 0:
                     self.hass.async_create_task(self._wa_send(rec, self.tpl("wa_other", f"{title}\n{message}", title=title, message=message)))
         services = list(self.opt(CONF_NOTIFY_SERVICES) or [])
+        if chans is not None:
+            services = [s for s in services if str(s).removeprefix("notify.") in chans]
         if not services:
             return
         cameras = list(self.opt(CONF_CAMERAS) or [])
@@ -1677,15 +1855,19 @@ class SafeHomeController:
                         )
                     data["actions"] = actions
                 payload["data"] = data
+            label = service.removeprefix("mobile_app_").replace("_", " ")
             if not self.hass.services.has_service("notify", service):
                 _LOGGER.warning("Benachrichtigungsdienst notify.%s existiert nicht", service)
+                self.reports.step("push", self.t("Push an {name}: Dienst fehlt", name=label), ok=False)
                 continue
             try:
                 await self.hass.services.async_call(
                     "notify", service, payload, blocking=False
                 )
+                self.reports.step("push", self.t("Push an {name}", name=label), ok=True)
             except Exception as err:  # noqa: BLE001
                 _LOGGER.warning("Benachrichtigung über %s fehlgeschlagen: %s", service, err)
+                self.reports.step("push", self.t("Push an {name}: {err}", name=label, err=err), ok=False)
 
     # ------------------------------------------------------------------
     # Hilfsfunktionen
@@ -1760,7 +1942,7 @@ class SafeHomeController:
             label = self.household_state_label(entity_id, state)
             self._log("household", self.t("Haushalt: {name} – {state}", name=name, state=label))
             self._async_update()
-            if self.opt(CONF_TTS_HOUSEHOLD):
+            if routing.SPEECH in self.channels("household"):
                 if self.sensor_type(entity_id) == "water":
                     speech = self.tpl("tts_household_water", self.t("Achtung, Wasseralarm! Wasser erkannt: {name}. Bitte sofort prüfen.", name=name), sensor=name, state=label)
                 else:
@@ -1771,6 +1953,7 @@ class SafeHomeController:
                     self.tpl("push_household_title", self.t("💧 Haushalt: {name}", name=name), sensor=name, state=label),
                     self.tpl("push_household", self.t("{name}: {state} erkannt ({time} Uhr). Bitte prüfen!", name=name, state=label, time=now), sensor=name, state=label),
                     critical=True,
+                    event="household",
                 )
             )
 
@@ -1786,23 +1969,19 @@ class SafeHomeController:
                 label = label.lower()  # „wieder trocken“
             self._log("info", self.t("Haushalt: {name} wieder {state}", name=name, state=label))
             self._async_update()
-            if self.opt(CONF_HH_RESOLVED):
+            if self.channels("household_ok"):
                 self.hass.async_create_task(
                     self._async_household_notify(
                         self.tpl("push_household_ok_title", self.t("✅ Haushalt: {name}", name=name), sensor=name, state=label),
                         self.tpl("push_household_ok", self.t("Entwarnung: {name} ist wieder {state} ({time} Uhr).", name=name, state=label, time=now), sensor=name, state=label),
                         critical=False,
+                        event="household_ok",
                     )
                 )
 
-    async def _async_household_notify(self, title: str, message: str, critical: bool) -> None:
-        """Push und/oder WhatsApp – je nach den Häkchen unter Alarm-Aktionen."""
-        if self.opt(CONF_HH_NOTIFY):
-            await self._async_notify(title, message, critical=critical, whatsapp=False)
-        if self.opt(CONF_HH_WHATSAPP) and self.opt(CONF_WA_ENABLED):
-            for rec in self._wa_recipients():
-                if rec.delay == 0:
-                    await self._wa_send(rec, self.tpl("wa_other", f"{title}\n{message}", title=title, message=message))
+    async def _async_household_notify(self, title: str, message: str, critical: bool, event: str = "household") -> None:
+        """Push und/oder WhatsApp – je nach Benachrichtigungs-Tabelle."""
+        await self._async_notify(title, message, critical=critical, whatsapp=True, event=event)
 
     # ------------------------------------------------------------------
     # Teilbereiche: gemeinsame Ausgänge
@@ -1820,6 +1999,11 @@ class SafeHomeController:
 
     async def async_zone_alarm(self, zone: SafeHomeZone, cause: str) -> None:
         """Alarm eines Teilbereichs über die gemeinsamen Ausgänge – immer mit Namen des Bereichs."""
+        lead = self._group_join(zone.id, list(zone.trigger_sensors))
+        if self.reports.start(zone.id, zone.name, cause, "zone", list(zone.trigger_sensors), test=self.dry):
+            cams = list(self.opt(CONF_CAMERAS) or [])
+            if cams:
+                self.hass.async_create_task(self.reports.async_snapshot(cams[0]))
         full = f"{zone.name}: {cause}"
         self.hass.bus.async_fire(
             EVENT_TRIGGERED,
@@ -1838,20 +2022,29 @@ class SafeHomeController:
         else:
             zone._log("info", self.t("Stiller Alarm – Sirene bleibt aus: {reason}", reason=reason))  # noqa: SLF001
         await self._async_alarm_lights()
-        await self._async_alarm_announcement(self.alarm_speech(list(zone.trigger_sensors), cause, zone=zone.name), reason)
+        if not lead and self._group_follower(zone.id):
+            # Gleicher Sensor auch in einem anderen scharfen Bereich: dessen Meldung nennt beide Bereiche
+            zone._log("info", self.t("Gemeinsame Meldung mit {zone}", zone=self.area_label(self._alarm_group["leader"])))  # noqa: SLF001
+            self._async_update()
+            return
+        others = await self._group_wait(zone.id)
+        zname = ", ".join([zone.name, *others])
+        full = f"{zname}: {cause}"
+        await self._async_alarm_announcement(self.alarm_speech(list(zone.trigger_sensors), cause, zone=zname), reason)
         await self._async_persistent(
-            self.t("🚨 Safe Home Alarm – {zone}", zone=zone.name),
+            self.t("🚨 Safe Home Alarm – {zone}", zone=zname),
             f"{full} – {dt_util.as_local(zone.triggered_at or dt_util.utcnow()).strftime(date_format(self.hass))}",
         )
-        zvals = {"zone": zone.name, "cause": cause, "sensor": ", ".join(self.friendly(e) for e in zone.trigger_sensors)}
+        zvals = {"zone": zname, "cause": cause, "sensor": ", ".join(self.friendly(e) for e in zone.trigger_sensors)}
         await self._async_notify(
-            self.tpl("push_zone_alarm_title", self.t("🚨 ALARM – {zone}", zone=zone.name), **zvals),
-            self.tpl("push_zone_alarm", self.t("{cause}. Bereich: {zone}.", cause=cause, zone=zone.name), **zvals),
+            self.tpl("push_zone_alarm_title", self.t("🚨 ALARM – {zone}", zone=zname), **zvals),
+            self.tpl("push_zone_alarm", self.t("{cause}. Bereich: {zone}.", cause=cause, zone=zname), **zvals),
             critical=True,
             with_actions=True,
             with_camera=True,
             whatsapp=False,
             zone_id=zone.id,
+            event="alarm",
         )
         self._wa_zone_start(zone)
         self._async_update()
@@ -1913,10 +2106,24 @@ class SafeHomeController:
         d = self.drill
         if not d:
             return {"active": False}
-        return {"active": True, "kind": d["kind"], "entity": d["entity"], "name": self.friendly(d["entity"]), "zone": d.get("zone")}
+        info: dict[str, Any] = {"active": True, "kind": d["kind"], "entity": d["entity"], "name": self.friendly(d["entity"]), "zone": d.get("zone"), "dry": bool(d.get("dry"))}
+        if d.get("dry") and self.reports.current:
+            info["steps"] = list(self.reports.current.get("steps", []))
+        return info
 
-    async def async_drill(self, entity_id: str) -> str:
-        """Alarm so auslösen, als hätte der Sensor gemeldet – mit allen echten Ausgängen."""
+    def last_probe(self) -> dict[str, Any] | None:
+        """Ergebnis des letzten Probelaufs (für die Einstellungsseite)."""
+        for r in self.reports.all():
+            if r.get("test"):
+                return {"id": r["id"], "start": r["start"], "end": r.get("end"), "steps": r.get("steps", [])}
+        return None
+
+    async def async_drill(self, entity_id: str, dry: bool = False) -> str:
+        """Alarm so auslösen, als hätte der Sensor gemeldet – mit allen echten Ausgängen.
+
+        dry = Probelauf: alles läuft wie im Ernstfall, aber die Sirene bleibt aus und alle Meldungen
+        tragen „TEST“. Nach zwei Minuten wird automatisch zurückgestellt.
+        """
         if self.drill:
             return self.t("Bitte zuerst zurückstellen")
         name = self.friendly(entity_id)
@@ -1925,14 +2132,14 @@ class SafeHomeController:
         if zone is not None:
             if zone.state == S.TRIGGERED:
                 return self.t("{zone} ist bereits im Alarm", zone=zone.name)
-            self.drill = {"kind": "alarm", "entity": entity_id, "zone": zone.id, "prev": zone.state}
+            self.drill = {"kind": "alarm", "entity": entity_id, "zone": zone.id, "prev": zone.state, "dry": dry}
             zone.trigger_sensors = [entity_id]
             await zone.async_trigger(self.sensor_cause(entity_id))
         elif entity_id in self.away_sensors or entity_id in self.night_sensors:
             if self.state == S.TRIGGERED:
                 return self.t("Die Alarmanlage ist bereits im Alarm")
             prev = self.armed_mode if self.state in ARMED_STATES or self.state == S.PENDING else None
-            self.drill = {"kind": "alarm", "entity": entity_id, "zone": None, "prev": prev}
+            self.drill = {"kind": "alarm", "entity": entity_id, "zone": None, "prev": prev, "dry": dry}
             self._cancel_delay()
             self._cancel_auto_arm()
             self.arming_target = None
@@ -1943,18 +2150,33 @@ class SafeHomeController:
         elif item is not None:
             if not self.opt(CONF_HH_ENABLED):
                 return self.t("Haushalt ist ausgeschaltet")
-            self.drill = {"kind": "household", "entity": entity_id, "zone": None, "prev": None, "state": item["state"]}
+            self.drill = {"kind": "household", "entity": entity_id, "zone": None, "prev": None, "state": item["state"], "dry": dry}
             self._household_alert(entity_id, item["state"])
         else:
             return self.t("Sensor nicht gefunden")
+        if dry:
+            if self._dry_timer:
+                self._dry_timer()
+
+            @callback
+            def _auto_reset(_now: datetime) -> None:
+                self._dry_timer = None
+                if self.dry:
+                    self.hass.async_create_task(self.async_drill_reset())
+
+            self._dry_timer = async_call_later(self.hass, 120, _auto_reset)
+            self._log("info", self.t("Probelauf gestartet: {name}", name=name))
         self._async_update()
-        return self.t("Alarm ausgelöst: {name}", name=name)
+        return self.t("Probelauf läuft: {name}", name=name) if dry else self.t("Alarm ausgelöst: {name}", name=name)
 
     async def async_drill_reset(self) -> str:
         """Alles auf den Zustand vor dem Auslösen zurückstellen."""
-        d, self.drill = self.drill, None
+        d = self.drill
         if not d:
             return self.t("Nichts zurückzustellen")
+        if self._dry_timer:
+            self._dry_timer()
+            self._dry_timer = None
         source = self.t("Rückstellung")
         eid = d["entity"]
         if d["kind"] == "household":
@@ -1974,10 +2196,13 @@ class SafeHomeController:
             await self.async_disarm(source)
             if d["prev"] in MODE_TO_STATE:
                 self._set_armed(d["prev"], source)
+        self.drill = None
         self._async_update()
         return self.t("Zurückgestellt")
 
     async def async_zone_alarm_end(self, zone: SafeHomeZone, source: str, was_alarm: bool) -> None:
+        if was_alarm:
+            self.reports.end(zone.id, source)
         if self.drill and self.drill.get("zone") == zone.id:
             self.drill = None
         await self._async_sirens(False, zone.id)
@@ -1987,7 +2212,7 @@ class SafeHomeController:
         if tr:
             for unsub in tr["timers"]:
                 unsub()
-            if self.opt(CONF_WA_ALL_CLEAR) and tr["notified"]:
+            if routing.WHATSAPP in self.channels("all_clear") and tr["notified"]:
                 text = self.tpl(
                     "wa_all_clear",
                     self.t(
@@ -2022,7 +2247,7 @@ class SafeHomeController:
         if old:
             for unsub in old["timers"]:
                 unsub()
-        if not self.opt(CONF_WA_ENABLED):
+        if routing.WHATSAPP not in self.channels("alarm"):
             return
         tr: dict[str, Any] = {"timers": [], "notified": []}
         self._wa_zone[zone.id] = tr
@@ -2124,7 +2349,9 @@ class SafeHomeController:
             "date": now.strftime("%d.%m.%Y" if is_german(self.hass) else "%Y-%m-%d"),
             "time": now.strftime("%H:%M"),
         }
-        return self._wa_format(values, escalation_minutes)
+        text = self._wa_format(values, escalation_minutes)
+        also = getattr(self, "_wa_also", "")
+        return f"{text}\n{also}" if also else text
 
     def _wa_format(self, values: dict[str, Any], escalation_minutes: int = 0) -> str:
         custom = (self.opt("templates") or {}).get("wa_alarm") if self.custom_templates else None
@@ -2152,7 +2379,11 @@ class SafeHomeController:
         return text
 
     async def _wa_send(self, rec: wa.Recipient, text: str) -> bool:
+        if self.dry:
+            text = f"🧪 TEST\n{text}"
         ok, info = await wa.async_send(self.hass, rec, text)
+        if info != "example":
+            self.reports.step("whatsapp", self.t("WhatsApp an {name}", name=rec.name) + ("" if ok else f": {info}"), ok=ok)
         if not ok and info != "example":
             self._log("warning", self.t("WhatsApp an {name} fehlgeschlagen: {info}", name=rec.name, info=info))
             self._async_update()
@@ -2164,7 +2395,7 @@ class SafeHomeController:
         self._wa_cancel()
         self._wa_alarm_active = True
         self._wa_notified = []
-        if not self.opt(CONF_WA_ENABLED):
+        if routing.WHATSAPP not in self.channels("alarm"):
             return
         recipients = self._wa_recipients()
         if not recipients:
@@ -2226,7 +2457,7 @@ class SafeHomeController:
         until: Callable[[], datetime | None],
         text: Callable[[int, bool], str],
     ) -> None:
-        if not self.opt(CONF_TTS_ENTRY_WARNING):
+        if routing.SPEECH not in self.channels("entry"):
             return
         self._stop_entry_announcements(key)
         gen = self._entry_gen.get(key, 0) + 1
@@ -2276,6 +2507,7 @@ class SafeHomeController:
         if self._timer_auto_arm:
             self._timer_auto_arm()
             self._timer_auto_arm = None
+        self.auto_arm_at = None
 
     @callback
     def _log(self, kind: str, message: str) -> None:
@@ -2317,6 +2549,8 @@ class SafeHomeController:
             "wrong_codes": self._wrong_codes,
             "zones": {zid: z.save_data() for zid, z in self.zones.items()},
             "events": list(self.events),
+            "reports": self.reports.save_data(),
+            "vacation": self.vacation.enabled,
         }
 
     async def _async_save(self) -> None:

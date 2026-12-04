@@ -2,6 +2,78 @@
 
 Alle wichtigen Änderungen an Safe Home. English version: [CHANGELOG.md](CHANGELOG.md)
 
+## 1.27.0 – Bereiche, Berichte, Urlaubsmodus und einfachere Einstellungen
+
+### Neu
+- **Ein Sensor in mehreren Bereichen:** Jeder Sensor kann dem Hauptbereich **und** beliebig vielen Teilbereichen gehören (bisher genau einem Bereich). Er löst nur in den Bereichen aus, die gerade scharf sind.
+  - Beispiel Garagentor im Hauptbereich und im Teilbereich „Garage“: Ist nur die Garage scharf, meldet nur die Garage. Ist nur das Haus auf *Unterwegs*, meldet nur der Hauptbereich.
+  - Sind beide scharf, gehen beide in den Alarm. Es gibt aber **nur eine gemeinsame Meldung** mit allen betroffenen Bereichen, und die Sirene wird nur einmal eingeschaltet.
+- **Beliebig viele Teilbereiche:** Die Grenze von drei Teilbereichen ist weg. Bestehende Teilbereiche bleiben unverändert.
+- **Was passiert als Nächstes?** Eine Zeile zeigt den nächsten geplanten Schritt, z. B. *„22:30 → Nacht (Zeitplan)“*, *„Alle weg → 17:58 Unterwegs“* oder *„Garage: 22:00 → scharf“*.
+  - Berücksichtigt werden Verzögerungen, Alarmdauer, Anwesenheit, Nachtzeit, Wochenplan, Zeitpläne der Teilbereiche und der Urlaubsmodus.
+  - Zu sehen in der Übersicht der Safe-Home-Seite, auf den Karten *Standard* und *Tablet* und als Attribut `next_event`.
+- **Alarmberichte:** Für jeden Alarm entsteht ein Bericht mit Uhrzeiten. Er zeigt:
+  - welcher Sensor zuerst ausgelöst hat und welche danach
+  - Sirene an, stumm und aus, Alarmlicht
+  - jede Push-Nachricht, WhatsApp und Ansage, jeweils mit ✓ oder ✗
+  - wer entschärft hat
+  - das Kamerabild vom Moment des Alarms, falls eine Kamera eingestellt ist
+
+  Die **letzten 10 Berichte bleiben auch nach einem Neustart erhalten**. Du findest sie in der Übersicht unter *Letzte Alarme* und als Attribut `reports`, z. B. für die Android-App.
+- **Probelauf** (zusätzlich zum bisherigen Funktionstest): Der Probelauf spielt einen kompletten Alarm von einem Sensor durch – Auslösung, Push, WhatsApp, Ansagen und Licht. Die **Sirene bleibt aus**, und alle Meldungen tragen **„TEST“**.
+  - Danach siehst du jeden Schritt mit ✓ oder ✗.
+  - Nach 2 Minuten wird automatisch zurückgestellt.
+  - Die bisherigen Einzeltests und *Alarm von einem Sensor auslösen* bleiben unverändert.
+- **Urlaubsmodus:** Ein neuer Schalter *Urlaubsmodus*. Solange er an ist und die Anlage auf *Unterwegs* oder *Nacht* steht, täuscht Safe Home Anwesenheit vor:
+  - Ausgewählte Lichter gehen im Zeitfenster zufällig für 10–45 Minuten an und aus.
+  - Rollläden fahren auf Wunsch zu festen Zeiten hoch und runter.
+  - Beim Entschärfen gehen nur die Lichter aus, die Safe Home selbst eingeschaltet hat.
+
+  Einstellbar unter *Automatik*. Der Schalter steht auch auf der Karte und in der App.
+
+### Geändert
+- **Benachrichtigungen als Tabelle:** Unter *Alarm-Aktionen → Benachrichtigungen* stehen die Ereignisse als Zeilen und die Kanäle als Spalten.
+  - Ereignisse: Alarm, Eingangsverzögerung, Scharf & unscharf, Entwarnung, offene Sensoren, Sensor nicht erreichbar, falscher PIN, Batterie, Haushalt.
+  - Kanäle: jedes Smartphone einzeln, WhatsApp und Ansage.
+  - Ein Haken pro Feld legt fest, was wohin geht. Mit dem **Stift bearbeitest du den Text direkt in der Tabelle**.
+  - Der eigene Bereich *Texte & Vorlagen* entfällt. Alle bisherigen Texte bleiben erhalten.
+  - Die bisherigen Einzel-Schalter (z. B. *Auch beim Scharf- und Unscharfschalten*, *WhatsApp-Entwarnung*, *Haushalt melden per*) sind in der Tabelle aufgegangen. Deine Einstellungen werden beim Update automatisch übernommen.
+- **Einfach und Alle Einstellungen:** Oben rechts auf der Safe-Home-Seite schaltest du zwischen **Einfach** und **Alle Einstellungen** um.
+  - *Einfach* (Standard) zeigt nur die wichtigen Entscheidungen.
+  - Was vom Standard abweicht, ist mit einem **Punkt** markiert. Darunter steht *„Standard: …“* mit einem Knopf zum Zurücksetzen.
+  - Sind im einfachen Modus geänderte Einstellungen ausgeblendet, steht am Schalter z. B. *„3 geändert“*.
+- **Hauptbereich und Teilbereiche klar getrennt:** Auf der Seite *Bereiche & Sensoren* hat jeder Bereich einen eigenen Block in eigener Farbe mit seinen Sensoren.
+  - Teilbereiche: Eingangsverzögerung je Sensor direkt im Block.
+  - In der Sensortabelle zeigen farbige Plaketten, zu welchen Bereichen ein Sensor gehört. Ein Tipp darauf ordnet ihn zu oder entfernt ihn.
+- **Ersteinrichtung mit 5 Fragen statt 5 Formularseiten:**
+  1. Welche Sensoren?
+  2. Sirene und Licht?
+  3. Wer bekommt Meldungen?
+  4. Automatisch scharf?
+  5. PIN?
+
+  Alles Weitere stellst du später auf der Safe-Home-Seite ein. *Konfigurieren* in den Integrationen zeigt dieselben fünf Fragen.
+
+### Behoben
+- Ist ein Sensor in mehreren scharfen Bereichen nicht erreichbar, kommt nur noch eine Meldung.
+- Release Notes: Die Überschriften von 1.23.0, 1.24.0 und 1.25.0 fehlten.
+
+## 1.26.0 – Sirene stumm überall
+
+### Verbessert
+- **Karte Quadrat:** neue Taste **Sirene stumm** (Lautsprecher mit X) oben rechts, solange eine Sirene läuft – sie schaltet den akustischen Alarm ab, der Alarm selbst bleibt bis zum Entschärfen bestehen.
+- **Alle Karten:** *Sirene stumm* erscheint jetzt auch bei einem Alarm **nur in einem Teilbereich** (bisher nur beim Alarm der Hauptanlage).
+
+## 1.25.0 – Anzeigenamen für die Android-App
+
+### Neu
+- Die Alarmanlage stellt die **Anzeigenamen aller ihrer Sensoren und Personen** jetzt als Attribut `entity_names` bereit – genau so, wie Safe Home sie selbst anzeigt (eigener Name, sonst der Name aus Home Assistant). Die Android-App von Safe Home nutzt das und zeigt damit keine Entitäts-IDs mehr statt der Namen.
+
+## 1.24.0 – Sirenen-Zeitfenster für die Android-App
+
+### Neu
+- Die Alarmanlage stellt das **Zeitfenster für den akustischen Alarm** jetzt als Attribut `siren_window` bereit (`enabled`, `start`, `end`). Die Android-App von Safe Home kann ihren Warnton im Vollbild damit auf dasselbe Zeitfenster beschränken.
+
 ## 1.23.0 – Sirene heult beim Umschalten auf Zuhause nicht mehr
 
 ### Behoben

@@ -15,7 +15,8 @@
     },
     "switch": {
       "auto_mode": { "default": "mdi:map-marker-radius", "state": { "off": "mdi:map-marker-off" } },
-      "night_auto": { "default": "mdi:weather-night", "state": { "off": "mdi:moon-waning-crescent" } }
+      "night_auto": { "default": "mdi:weather-night", "state": { "off": "mdi:moon-waning-crescent" } },
+      "vacation": { "default": "mdi:palm-tree", "state": { "off": "mdi:palm-tree" } }
     },
     "binary_sensor": {
       "open_sensors": { "default": "mdi:door-closed", "state": { "on": "mdi:door-open" } },
