@@ -2,6 +2,65 @@
 
 Alle wichtigen Änderungen an Safe Home. English version: [CHANGELOG.md](CHANGELOG.md)
 
+## 1.31.0 – „Haus“ heißt jetzt „Wohnung“
+
+### Geändert
+- **Wohnung statt Haus:** Der Bereich mit *Zuhause*, *Unterwegs* und *Nacht* heißt auf Deutsch jetzt überall *Wohnung* – in den Einstellungen, auf den Karten, im Verlauf und in den Meldungen. Einstellungen, Entitäten und Automationen bleiben unverändert.
+
+## 1.30.0 – Einstellungen neu geordnet, Teilbereiche zusammen mit dem Haus
+
+### Neu
+- **Teilbereiche „Zusammen mit dem Haus“:** Garage und Co. gehen automatisch mit scharf und unscharf. Je Teilbereich wählst du, ob bei *Unterwegs*, bei *Nacht* oder bei beidem.
+  - Egal, ob du das Haus schaltest oder die Automatik. Einzeln schalten geht weiterhin jederzeit.
+  - Mit Uhrzeit und Personen kombinierbar.
+  - Bestehende Teilbereiche verhalten sich wie bisher, bis du es einschaltest.
+  - Gut zu wissen: Wer das Haus ausschaltet, schaltet mitgehende Teilbereiche mit aus – auch wenn sie sonst einen eigenen PIN verlangen.
+- **Einstellungen auf fünf Seiten:** *Übersicht*, *Haus*, *Teilbereiche*, *Meldungen* und *Personen*. Haus und Teilbereiche sind nicht mehr gemischt.
+  - Jeder Teilbereich hat eine eigene Seite mit allem, was dazugehört.
+  - Haus und Teilbereiche stellen dieselben Fragen: *Welche Sensoren? Wann scharf? Wie viel Zeit? Was passiert bei Alarm?* Darunter steht immer, was gerade eingestellt ist.
+  - Seltenes steht am Ende unter *Feinheiten*.
+- **Meldungen antippen statt Tabelle:** Zu jedem Ereignis tippst du an, wer es erfährt. Auf dem Handy ist jetzt alles ohne seitliches Wischen sichtbar.
+- **Verlauf und Schalten auf der Übersicht:** Haus und Teilbereiche lassen sich direkt dort schalten. Der Verlauf aktualisiert sich von selbst.
+- **Auch nach dem Ausschalten von Hand (Nacht):** Auf Wunsch geht das Haus nach der Wartezeit wieder auf Nacht. Standard: aus.
+- **Karten:** Offene Sensoren aus Teilbereichen erscheinen jetzt ebenfalls, mit dem Namen des Teilbereichs.
+- **Direkte Adressen** wie `/safe-home?zone=z1`, die auch die Android-App nutzt.
+
+### Behoben
+- **Neustart während eines Alarms:** Der Alarm ging verloren. Jetzt läuft er weiter, mit Sirene, Restzeit und WhatsApp-Eskalation.
+- **Neustart während eines Countdowns:** Beim Verlassen war sofort scharf, beim Heimkommen war der Countdown weg. Beides läuft jetzt weiter; die Zeit zum Ausschalten beginnt neu.
+- **Neustart mit unbekanntem Standort:** Konnte wie eine Heimkehr aussehen und ausschalten.
+- **Heimkommen, wenn schon jemand zuhause ist:** *Unterwegs* wird jetzt auch dann automatisch ausgeschaltet. Kurze GPS-Aussetzer schalten nichts aus.
+- **Geplante Schaltungen** („Alle weg“, „wieder Nacht“) und der Zähler für falsche PINs überstehen einen Neustart.
+- **Urlaubsmodus** schaltet kein Licht mehr aus, das gerade für den Alarm leuchtet.
+- **Alarmlicht bei zwei Bereichen im Alarm** geht danach wieder zuverlässig aus.
+- **Test-Alarm:** Speicherst du währenddessen, wird er sauber zurückgestellt.
+
+### Beim Update
+- Alle Einstellungen werden übernommen, du musst nichts neu einrichten.
+- *Hauptbereich* heißt jetzt überall *Haus*.
+
+## 1.29.0 – Karten: lange drücken, Vibration und Nachtansicht
+
+### Neu
+- **Lange drücken = sofort scharf:** Hältst du *Unterwegs* oder *Nacht* auf einer Karte etwa eine halbe Sekunde gedrückt, schaltet Safe Home ohne Ausgangsverzögerung scharf. Der Knopf füllt sich dabei. Das gilt auch für *Scharf* bei Teilbereichen.
+  - Ist zum Scharfschalten ein PIN nötig, wird er weiterhin abgefragt.
+  - Läuft die Ausgangsverzögerung schon, wird nur der Rest übersprungen.
+- **Vibration beim Tippen:** Jeder Tipp auf den Karten vibriert kurz, langes Drücken stärker. Im Karten-Editor abschaltbar. Voraussetzung ist der Schalter *Vibration* in deinem Home-Assistant-Profil.
+- **Nachtansicht:** Zu einstellbaren Zeiten (Standard 22:00–06:30) wird die Karte schwarz und zeigt nur noch Uhr und Zustand, stark gedimmt.
+  - Ein Tipp zeigt die normale Karte. Eine Minute nach der letzten Berührung wird es wieder dunkel.
+  - Bei Alarm, Eingangsverzögerung und Haushalts-Meldungen erscheint sofort die normale Karte.
+  - *Ganzen Bildschirm schwarz* überdeckt auch Kopfzeile, Seitenleiste und andere Karten – gedacht für Wandtablets. Bei *Tablet* und *Custom* ist das vorausgewählt.
+  - Die Uhr wandert jede Minute ein wenig, damit sich auf OLED-Displays nichts einbrennt.
+  - Verfügbar für *Standard*, *Tablet*, *Quadrat* und *Custom*. Einschalten im Karten-Editor.
+
+## 1.28.0 – Schalter „Einfach / Alle Einstellungen“ entfernt
+
+### Entfernt
+- **Schalter *Einfach / Alle Einstellungen*:** Er blendete nur wenige, meist ohnehin eingeklappte Einstellungen aus und brachte keinen spürbaren Mehrwert. Die Safe-Home-Seite zeigt wieder alle Einstellungen wie vor 1.27.0. Wer weniger sehen möchte, nutzt wie bisher *Deaktivierte Unteroptionen ausblenden* unter *Info*.
+
+### Unverändert
+- Einstellungen, die vom Standard abweichen, bleiben mit einem Punkt, *„Standard: …“* und einem Knopf zum Zurücksetzen markiert.
+
 ## 1.27.0 – Bereiche, Berichte, Urlaubsmodus und einfachere Einstellungen
 
 ### Neu

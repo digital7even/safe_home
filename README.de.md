@@ -9,7 +9,7 @@ Schaltet sich selbst scharf und unscharf, meldet sich auf allen Kanälen – und
 <p align="center">
   <img src="https://img.shields.io/badge/HACS-Custom-0b2463?style=for-the-badge" alt="HACS">
   <img src="https://img.shields.io/badge/Home%20Assistant-2024.12%2B-0b2463?style=for-the-badge" alt="HA">
-  <img src="https://img.shields.io/badge/Version-1.27.0-e8213b?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/Version-1.31.0-e8213b?style=for-the-badge" alt="Version">
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>Deutsch</b> · <a href="CHANGELOG.de.md">Release Notes</a></p>
@@ -28,13 +28,13 @@ Safe Home macht aus deinen Tür-, Fenster- und Bewegungsmeldern eine vollwertige
 |---|---|
 | 🤖 **Autonom** | Scharf, wenn alle weg sind. Unscharf, wenn jemand heimkommt. Nachtmodus nach Uhrzeit – abhängig davon, wer zuhause ist. Oder ein fester Wochenplan. |
 | 🚨 **Alarm auf allen Kanälen** | Sirenen, rotes Alarmlicht, kritische Push-Nachricht mit Kamerabild und Entschärfen-Taste, Sprachansage (auch Alexa), WhatsApp mit Eskalation. |
-| 📋 **Meldungen als Tabelle** | Welche Meldung an welches Smartphone, per WhatsApp oder als Ansage geht, legst du in einer Tabelle fest – den Text bearbeitest du direkt in der Zelle. |
-| 🏠 **Teilbereiche & Haushalt** | Beliebig viele Teilbereiche (Garage, Gartenhaus …) – ein Sensor darf mehreren Bereichen gehören – und Haushalts-Melder wie Wassersensoren. |
+| 📋 **Wer erfährt was?** | Welche Meldung an welches Smartphone, per WhatsApp oder als Ansage geht, tippst du einfach an – mit eigenen Texten, wenn du magst. |
+| 🏠 **Teilbereiche & Haushalt** | Beliebig viele Teilbereiche (Garage, Gartenhaus …) – auf Wunsch zusammen mit der Wohnung geschaltet – und Haushalts-Melder wie Wassersensoren. |
 | 🧾 **Alarmberichte & Probelauf** | Zu jedem Alarm ein Bericht (die letzten 10 bleiben erhalten). Probelauf ohne Sirene zeigt, ob jeder Schritt klappt. |
 | 🌴 **Urlaubsmodus** | Lichter gehen abends zufällig an und aus, Rollläden fahren – solange die Anlage scharf ist. |
 | 🔐 **PINs für alle** | Ein PIN je Benutzer, Gast-PINs mit Zeitraum, PIN je Bereich, Sperre nach Fehlversuchen. |
 | 📱 **Sechs Dashboard-Karten** | Standard, Kompakt, Tablet, Quadrat, Badge und eine Vollbild-Karte mit Wetter, Klima, Rollos, Licht, Kameras und mehr. Bei Alarm wird die ganze Karte rot. |
-| ⚙️ **Eigene Einstellungsseite** | *Einfach* zeigt nur die wichtigen Entscheidungen, *Alle Einstellungen* den Rest. Abweichungen vom Standard sind markiert. Dazu „Was passiert als Nächstes?“, Funktionstest und Empfehlungen. |
+| ⚙️ **Eigene Einstellungsseite** | Abweichungen vom Standard sind markiert. Dazu „Was passiert als Nächstes?“, Funktionstest und Empfehlungen. |
 | 🎨 **Zwei Designs** | Der eigene Safe-Home-Look oder dein Home-Assistant-Design – dazu ein passendes HA-Design „Safe Home“ fürs ganze System. |
 
 ## Galerie
@@ -47,9 +47,9 @@ Safe Home macht aus deinen Tür-, Fenster- und Bewegungsmeldern eine vollwertige
 |---|---|
 | <img src="docs/preview-alarm.jpg" width="420" alt="Karten im Alarmzustand"> | <img src="docs/preview-tablet.jpg" width="520" alt="Tablet-Karte"> |
 
-| Einstellungsseite | Texte (Version 1.22) | Smartphone |
+| Einstellungsseite | Teilbereich | Smartphone |
 |---|---|---|
-| <img src="docs/panel-overview.jpg" width="330" alt="Übersicht"> | <img src="docs/panel-templates.jpg" width="330" alt="Texte und Vorlagen"> | <img src="docs/panel-mobile.jpg" width="150" alt="Einstellungen auf dem Smartphone"> |
+| <img src="docs/panel-overview.jpg" width="330" alt="Übersicht"> | <img src="docs/panel-templates.jpg" width="330" alt="Teilbereich einstellen"> | <img src="docs/panel-mobile.jpg" width="150" alt="Einstellungen auf dem Smartphone"> |
 
 ## Inhalt
 
@@ -89,13 +89,13 @@ Die Einrichtung stellt **fünf Fragen**:
 
 *Konfigurieren* unter *Einstellungen → Geräte & Dienste* zeigt später dieselben fünf Fragen. Alles Weitere stellst du in der Seitenleiste unter **Safe Home** ein:
 
-1. **Bereiche & Sensoren** – *Vorschläge hinzufügen* übernimmt Tür-, Fenster- und Bewegungsmelder mit einem Klick. Je Sensor festlegen: *Unterwegs*, *Nacht*, *Verzögert*.
-2. **Alarm-Aktionen → Benachrichtigungen** – in der Tabelle anhaken, welche Meldung wohin geht.
-3. **Automatik** – Personen für die Home-Zone wählen, Zeiten für den Nachtmodus festlegen.
-4. **Sicherheit** – einen PIN für dich anlegen.
-5. **Übersicht → Funktionstest → Probelauf** – einmal einen Alarm ohne Sirene durchspielen und prüfen, ob jeder Schritt klappt.
+1. **Wohnung → Welche Sensoren?** – *Vorschläge hinzufügen* übernimmt Tür-, Fenster- und Bewegungsmelder mit einem Klick. Je Sensor festlegen: bei *Unterwegs*, bei *Nacht* oder bei beidem.
+2. **Wohnung → Wann scharf?** – Personen wählen und auf Wunsch *Jede Nacht* einschalten.
+3. **Meldungen** – antippen, wer was erfährt.
+4. **Personen** – einen PIN für dich anlegen.
+5. **Übersicht → Testen → Probelauf** – einmal einen Alarm ohne Sirene durchspielen und prüfen, ob jeder Schritt klappt.
 
-**Tipp:** Haustür mit *Eingangsverzögerung*, Bewegungsmelder **ohne** – so kannst du beim Heimkommen entschärfen, während ein Einbruch über ein Fenster sofort auslöst.
+**Tipp:** unter *Wohnung → Wie viel Zeit?* nur die Haustür antippen, Bewegungsmelder **nicht** – so kannst du beim Heimkommen entschärfen, während ein Einbruch über ein Fenster sofort auslöst.
 
 ---
 
@@ -103,35 +103,28 @@ Die Einrichtung stellt **fünf Fragen**:
 
 Nach der Installation erscheint **Safe Home** in der Seitenleiste (nur für Administratoren). Hier stellst du alles ein – im gleichen Design wie die Karten.
 
-| Reiter | Inhalt |
+| Seite | Inhalt |
 |---|---|
-| **Übersicht** | Kennzahlen, **Als Nächstes**, Empfehlungen zu Lücken in der Konfiguration, Steuerung der Anlage, **Letzte Alarme** (Berichte), **Protokoll** (letzte 5 Ereignisse, auf Wunsch alle 30, filterbar) und **Funktionstest** mit **Probelauf** |
-| **Bereiche & Sensoren** | **Hauptbereich** und beliebig viele **Teilbereiche** – jeder als eigener farbiger Block mit seinen Sensoren, **Überwachte Sensoren** (Art, Bereiche, Modi, eigener Name), **Verzögerungen** als Tabelle mit Live-Ablauf, **Überwachung** (offene Sensoren, Batterien) |
-| **Alarm-Aktionen** | **Sirene & Licht**, **Benachrichtigungen** (Tabelle Ereignisse × Kanäle mit Texten), **Sprachansagen**, **WhatsApp** |
-| **Automatik** | **Anwesenheit**, **Wochenplan**, **Nachtmodus**, **Urlaubsmodus** und – aufklappbar – *Wie arbeitet die Automatik?* |
-| **Haushalt** | Haushalts-Melder (wohin sie melden, steht in der Benachrichtigungs-Tabelle) |
-| **Sicherheit** | **PIN-Eingabe** und **PINs verwalten** |
-| **Info** (ⓘ oben rechts) | **Darstellung**, Android-Widget, Status der Dashboard-Ressource, Version, Links |
+| **Übersicht** | Zustand der Wohnung mit den drei Modi, nächster geplanter Schritt, offene Sensoren, Teilbereiche zum Schalten, **Verlauf**, **Letzte Alarme**, **Testen** und **Aussehen** |
+| **Wohnung** | Nur die Wohnung mit *Zuhause*, *Unterwegs* und *Nacht* |
+| **Teilbereiche** | Garage, Keller und Co. – jeder mit eigener Seite |
+| **Meldungen** | Wer erfährt was? Dazu Handys, WhatsApp, Ansagen, Wasser und Haushalt |
+| **Personen** | PINs für Benutzer und Gäste |
+| **Info** (ⓘ oben rechts) | Android-Widget, Status der Dashboard-Ressource, Version, Links |
 
-**Übersichtlich trotz vieler Möglichkeiten:**
-- **Einfach / Alle Einstellungen:** Der Schalter oben rechts zeigt im Modus *Einfach* (Standard) nur die Entscheidungen, die jeder treffen muss. *Alle Einstellungen* zeigt alles. Jede Einstellung, die vom Standard abweicht, trägt einen Punkt, darunter steht *„Standard: …“* mit einem Knopf zum Zurücksetzen. Sind im einfachen Modus geänderte Einstellungen ausgeblendet, steht am Schalter z. B. *„3 geändert“*.
-- **Als Nächstes:** Die Übersicht zeigt den nächsten geplanten Schritt, z. B. *„22:30 → Nacht (Zeitplan)“* oder *„Alle weg → 17:58 Unterwegs“*. Dieselbe Zeile steht auf den Karten *Standard* und *Tablet*.
-- **Kurzfassung:** Zugeklappt zeigt jeder Abschnitt, was eingestellt ist – z. B. *„1 Sirene · Unterwegs + Nacht · Alarm 3 Min.“* oder *„WhatsApp – Aus“*.
-- **Erweitert:** In *Alle Einstellungen* stehen selten genutzte Einstellungen hinter dem Link *Erweitert* im Abschnitt (z. B. Zeitfenster der Sirene, Kamerabild, PIN-Sperre).
-- **Info → Darstellung** (je Browser/Gerät): *Einstellungen standardmäßig ausklappen*, *Deaktivierte Unteroptionen ausblenden* (Standard: an – Einstellungen einer ausgeschalteten Funktion bleiben verborgen, bis du sie einschaltest) und *Home-Assistant-Design verwenden* (Beta).
+**Wohnung und Teilbereiche sind gleich aufgebaut** – als Fragen, unter denen immer die aktuelle Antwort steht:
 
-Änderungen gelten erst nach **Speichern** – die Leiste dafür erscheint unten automatisch. Safe Home prüft vorher alle Angaben und markiert Fehler. Bei mehreren Instanzen wählst du oben rechts die gewünschte aus.
+1. Welche Sensoren?
+2. Wann scharf?
+3. Wie viel Zeit?
+4. Was passiert bei Alarm?
 
-### Android-Widget (Companion App)
-Unter **Info → Android-Widget** erzeugt Safe Home ein fertiges **Template-Widget** für den Android-Startbildschirm im Stil der Kompakt-Karte: Zustand mit Farbe und Symbol, Hinweiszeile und die drei Modi. Optional mit Personen zuhause, offenen Sensoren und dunkelblauem Hintergrund.
+*Ändern* klappt eine Frage auf. Was du selten brauchst, steht am Ende der Seite unter **Feinheiten** (z. B. Alarmdauer, Zeitfenster der Sirene, Wochenplan, PIN-Sperre).
 
-1. **Template kopieren** tippen.
-2. Startbildschirm lange gedrückt halten → Widgets → Home Assistant → **Template** auf den Startbildschirm ziehen.
-3. Template einfügen und speichern.
+- **Aussehen** (unter *Übersicht*): *Home-Assistant-Design verwenden* (Beta), *Alles ausklappen* und *Ausgeschaltetes ausblenden* (Standard: an – Einstellungen einer ausgeschalteten Funktion erscheinen erst, wenn du sie einschaltest).
+- **Direkt zu einer Seite:** `/safe-home?page=house`, `?page=messages` oder `?zone=z1` öffnet die passende Stelle – so macht es auch die Android-App.
 
-Zum Schalten der Modi eignen sich zusätzliche Button-Widgets mit `alarm_control_panel.alarm_arm_away`, `alarm_arm_night` und `alarm_disarm`. Details: [Android-Widgets der Companion App](https://companion.home-assistant.io/docs/integrations/android-widgets).
-
----
+Änderungen gelten erst nach **Speichern** – die Leiste dafür erscheint unten automatisch. Safe Home prüft vorher alle Angaben und zeigt Fehler an der richtigen Frage. Nur die Schalter für *Wenn alle weg sind*, *Jede Nacht* und *Urlaubsmodus* sowie das Scharf- und Unscharfschalten wirken sofort. Bei mehreren Instanzen wählst du oben rechts die gewünschte aus.
 
 ## Modi & Automatik
 
@@ -141,33 +134,35 @@ Zum Schalten der Modi eignen sich zusätzliche Button-Widgets mit `alarm_control
 | 🛡️ **Unterwegs** | scharf | alle gewählten Sensoren |
 | 🌙 **Nacht** | teilweise scharf | nur die Nacht-Sensoren (z. B. Türen und Fenster, keine Bewegungsmelder) |
 
-Die Modi schaltest du auf jeder Karte, per Dienst – oder Safe Home schaltet sie selbst. Die **Home-Zone-Automatik** („Anwesenheit“) und der **Nachtmodus nach Zeitplan** („Nachtzeit“) haben je einen Schalter auf den Karten und im Reiter *Automatik*; er wirkt sofort, ohne Speichern.
+Die Modi schaltest du auf jeder Karte, per Dienst – oder Safe Home schaltet sie selbst. Die **Home-Zone-Automatik** („Anwesenheit“) und der **Nachtmodus nach Zeitplan** („Nachtzeit“) haben je einen Schalter auf den Karten und unter *Wohnung → Wann scharf?*; er wirkt sofort, ohne Speichern.
 
 ### Tag- und Nacht-Automatik
 
 | Situation | Safe Home |
 |---|---|
 | Letzte Person verlässt die Home-Zone | Nach der Wartezeit **Unterwegs** – auch direkt aus dem Nachtmodus. |
-| Erste Person kommt heim | **Unterwegs aus** – auch während der Eingangsverzögerung oder eines Alarms. Ist Nachtzeit, nach der Wartezeit (Standard 10 Min.) wieder **Nachtmodus**. |
+| Jemand kommt heim | **Unterwegs aus** – auch wenn schon jemand anderes zuhause ist, auch während der Eingangsverzögerung oder eines Alarms. Ist Nachtzeit, nach der Wartezeit (Standard 10 Min.) wieder **Nachtmodus**. |
 | **Nachtbeginn**, jemand ist zuhause | **Nachtmodus**. War Unterwegs automatisch aktiv, wird gewechselt. |
 | **Nachtbeginn**, niemand zuhause | **Kein Nachtmodus** – Unterwegs bleibt aktiv bzw. wird eingeschaltet. |
 | Jemand kommt **nachts** heim | Kurz unscharf, nach der Wartezeit wieder Nachtmodus (*Nach Heimkehr in der Nacht wieder Nachtmodus nach … Minuten*, 0 = bleibt unscharf). |
 | **Nachtende**, jemand zuhause | Unscharf („Guten Morgen“). |
-| **Nachtende**, niemand mehr da | Nicht unscharf, sondern **Unterwegs** – das leere Haus bleibt geschützt. |
+| **Nachtende**, niemand mehr da | Nicht unscharf, sondern **Unterwegs** – die leere Wohnung bleibt geschützt. |
 
-- Personenabhängige Schritte gelten nur bei eingeschalteter Home-Zone-Automatik. Ohne sie schaltet Safe Home nur nach Zeitplan und schaltet ein leeres Haus morgens nie unscharf.
+- Personenabhängige Schritte gelten nur bei eingeschalteter Home-Zone-Automatik. Ohne sie schaltet Safe Home nur nach Zeitplan und schaltet eine leere Wohnung morgens nie unscharf.
+- **Kurze GPS-Aussetzer** schalten nichts aus: Wer heimkommt, muss beim Scharfschalten schon weg gewesen sein oder mindestens fünf Minuten – es sei denn, die Wohnung war leer.
+- **Nachts von Hand ausgeschaltet:** Die Wohnung bleibt aus. Mit *Auch nach dem Ausschalten von Hand* geht sie nach der Wartezeit wieder auf Nacht, wenn jemand zuhause ist.
 - **Von Hand gewähltes Unterwegs** wird von der Automatik nie überschrieben.
-- Auf der Seite zeigt *Automatik → Wie arbeitet die Automatik?* diese Regeln mit deinen aktuellen Zeiten.
+- Auf der Seite zeigt *Wohnung → Wann scharf? → Was passiert dann genau?* diese Regeln mit deinen aktuellen Zeiten.
 
 ### Urlaubsmodus
-Mit dem Schalter **Urlaubsmodus** (Reiter *Automatik*, auf der Karte *Standard* und in der App) täuscht Safe Home Anwesenheit vor – **solange die Anlage auf Unterwegs oder Nacht steht**:
+Mit dem Schalter **Urlaubsmodus** (*Wohnung → Urlaub*, auf der Karte *Standard* und in der App) täuscht Safe Home Anwesenheit vor – **solange die Anlage auf Unterwegs oder Nacht steht**:
 
 - **Licht:** Die gewählten Lichter gehen im Zeitfenster (Standard 18:00–23:30) **zufällig** für 10–45 Minuten an und wieder aus, nicht alle gleichzeitig.
 - **Rollläden** (optional): fahren zu festen Zeiten hoch und runter (Standard 07:30 und 20:00).
 - Am Ende des Zeitfensters und beim Entschärfen gehen **nur die Lichter aus, die Safe Home selbst eingeschaltet hat**.
 
 ### Wochenplan
-Unter **Automatik → Wochenplan** zeichnest du feste Scharf-Zeiten je Wochentag: Balken für **Unterwegs** (orange) oder **Nacht** (lila) per Ziehen eintragen; außerhalb der Balken ist die Anlage **unscharf**. Ränder ziehen ändert die Zeit, den Balken ziehen verschiebt ihn, *Unscharf* radiert. Raster: 15 Minuten. *Montag auf Di–Fr kopieren* und *Alles leeren* helfen beim Einrichten.
+Unter **Wohnung → Feinheiten → Wochenplan** zeichnest du feste Scharf-Zeiten je Wochentag: Balken für **Unterwegs** (orange) oder **Nacht** (lila) per Ziehen eintragen; außerhalb der Balken ist die Anlage **unscharf**. Ränder ziehen ändert die Zeit, den Balken ziehen verschiebt ihn, *Unscharf* radiert. Raster: 15 Minuten. *Montag auf Di–Fr kopieren* und *Alles leeren* helfen beim Einrichten.
 
 - Nur aktiv, wenn **„Anwesenheit“ ausgeschaltet** ist.
 - Zum Beginn eines Balkens wird scharf geschaltet (mit Ausgangsverzögerung), zum Ende unscharf – aber nur, wenn der Wochenplan geschaltet hat. Handbetrieb und laufende Alarme bleiben unangetastet.
@@ -175,8 +170,8 @@ Unter **Automatik → Wochenplan** zeichnest du feste Scharf-Zeiten je Wochentag
 - Solange der Wochenplan aktiv ist, pausiert der Nachtmodus-Zeitplan – beide überschneiden sich nie.
 
 ### Verzögerungen & Alarmdauer
-- **Ausgangs- und Eingangsverzögerung** getrennt für Unterwegs und Nacht – auf der Seite als kompakte Tabelle mit Live-Ablauf darunter. Die Ausgangsverzögerung lässt sich auf jeder Karte mit **„Sofort scharf schalten“** überspringen.
-- Nur Sensoren mit *Verzögert* (z. B. Haustür) starten den Countdown. Schließen der Tür beendet ihn nicht – nur Entschärfen. Meldet währenddessen ein Sensor **ohne** Verzögerung (z. B. Bewegung im Wohnzimmer), beginnt der Alarm **sofort**.
+- **Ausgangs- und Eingangsverzögerung** getrennt für Unterwegs und Nacht – unter *Wohnung → Wie viel Zeit?*. Die Ausgangsverzögerung lässt sich auf jeder Karte mit **„Sofort scharf schalten“** überspringen.
+- Nur Sensoren unter *Durch welche Tür kommst du heim?* starten den Countdown. Schließen der Tür beendet ihn nicht – nur Entschärfen. Meldet währenddessen ein Sensor **ohne** Verzögerung (z. B. Bewegung im Wohnzimmer), beginnt der Alarm **sofort**.
 
 | Einstellung | Bedeutung |
 |---|---|
@@ -201,38 +196,46 @@ Für jeden Sensor wählst du die **Art** – **Türkontakt, Fensterkontakt, Bewe
 | Kamera | Kamera hat Bewegung erkannt: Einfahrt | Achtung, möglicher Einbruch! Bewegung auf der Kamera erkannt: Einfahrt. |
 | Wassersensor | Wasser erkannt: Keller | Achtung, Wasseralarm! Wasser erkannt: Keller. |
 
-Alle diese Texte und die Sensornamen lassen sich in der [Benachrichtigungs-Tabelle](#benachrichtigungen--texte) anpassen.
+Alle diese Texte und die Sensornamen lassen sich in der [eigenen Texten](#benachrichtigungen--texte) anpassen.
 
 **Weitere Schutzfunktionen**
 - **Offene Fenster beim Scharfschalten:** überbrücken und melden oder Scharfschalten verhindern. Ein überbrückter Sensor wird wieder überwacht, sobald er geschlossen ist.
 - **Sabotage/Funkverlust:** Meldung, wenn ein Sensor im scharfen Zustand nicht mehr erreichbar ist.
-- **Kein Fehlalarm nach Neustarts:** nur echte Wechsel von „zu“ auf „offen“ lösen aus. Zustand und Protokoll überstehen Neustarts.
+- **Kein Fehlalarm nach Neustarts:** nur echte Wechsel von „zu“ auf „offen“ lösen aus.
+- **Neustart im falschen Moment:** Läuft gerade ein Alarm oder ein Countdown, macht Safe Home nach einem Neustart von Home Assistant dort weiter – mit Sirene, Restzeit und offener WhatsApp-Eskalation.
 
 ### Teilbereiche
-Neben dem **Hauptbereich** (Zuhause / Unterwegs / Nacht) legst du unter *Bereiche & Sensoren* **beliebig viele Teilbereiche** an, z. B. *Garage*, *Gartenhaus* oder *Werkstatt*. Ein Teilbereich kennt nur **Scharf** und **Unscharf** und bekommt eine eigene Entität `alarm_control_panel.<name>`. Jeder Bereich erscheint als eigener Block in eigener Farbe mit seinen Sensoren.
+Neben der **Wohnung** (Zuhause / Unterwegs / Nacht) legst du unter *Teilbereiche* **beliebig viele** eigene Bereiche an, z. B. *Garage*, *Gartenhaus* oder *Werkstatt*. Ein Teilbereich kennt nur **Scharf** und **Unscharf** und bekommt eine eigene Entität `alarm_control_panel.<name>`. Tippe ihn in der Liste an, um ihn einzustellen.
 
-| Einstellung | Beschreibung |
+**Wann scharf?** – beliebig kombinierbar, ohne Auswahl schaltest du nur von Hand:
+
+| Auswahl | Was passiert |
 |---|---|
-| **Name** | Steht in den Karten und in jeder Meldung (Push, WhatsApp, Ansage, Protokoll) |
-| **Sensoren** | Im Block des Bereichs zuordnen oder in der Sensortabelle die farbigen **Bereichs-Plaketten** antippen. Ein Sensor darf dem Hauptbereich **und** mehreren Teilbereichen gehören |
-| **Sirene** | *Wie Hauptbereich*, *Eigene Sirenen* (z. B. nur die Außensirene) oder *Keine Sirene* |
-| **Verzögerungen** | Eigene Ausgangs-/Eingangsverzögerung, *Verzögert* je Sensor |
-| **Kernzeiten** | Zur Startzeit an gewählten Wochentagen scharf, zur Endzeit unscharf (z. B. 18:30–06:00, Mo–Fr) |
-| **Eigene Anwesenheit** | Scharf, wenn alle gewählten Personen weg sind; unscharf, sobald eine zurückkommt |
+| **Zusammen mit der Wohnung** | Geht automatisch mit an und aus. Du wählst, ob bei *Unterwegs*, bei *Nacht* oder bei beidem. Mit *Zuhause* geht er wieder aus. |
+| **Nach Uhrzeit** | Zur Startzeit an gewählten Wochentagen scharf, zur Endzeit unscharf (z. B. 18:30–06:00, Mo–Fr) |
+| **Wenn Personen weg sind** | Scharf, wenn alle gewählten Personen weg sind; unscharf, sobald eine zurückkommt |
 
-**Ein Sensor, mehrere Bereiche:** Er löst nur in den Bereichen aus, die gerade scharf sind. Steht das Garagentor im Hauptbereich und im Teilbereich *Garage*, meldet bei scharfer Garage nur die Garage, bei Haus auf *Unterwegs* nur der Hauptbereich. Sind beide scharf, gehen beide in den Alarm – mit **einer gemeinsamen Meldung**, z. B. *„… Modus: Unterwegs. Auch im Bereich: Garage.“*, und die Sirene wird nur einmal eingeschaltet.
+- Einzeln schalten kannst du den Teilbereich trotzdem jederzeit.
+- Zusammen mit der Wohnung gilt die **längere** der beiden Zeiten zum Verlassen. *Sofort scharf* gilt für beide.
+- **Uhrzeit und Wohnung:** Endet die Uhrzeit, bleibt der Teilbereich scharf, solange die Wohnung scharf ist – und umgekehrt.
+- **Uhrzeit und Personen:** Zur Startzeit wird nur scharf geschaltet, wenn keine der gewählten Personen da ist.
+- Wer die Wohnung ausschaltet, schaltet mitgehende Teilbereiche mit aus – auch wenn der Teilbereich sonst einen eigenen PIN verlangt.
 
-Alarme laufen über dieselben Ausgänge wie beim Hauptbereich – immer mit dem Namen des Bereichs, z. B. *„🚨 ALARM – Garage“*. In den Karten erscheinen Teilbereiche als Liste oder Punkte; ein Alarm im Teilbereich färbt die ganze Karte rot und zeigt ein Banner mit Entschärfen-Knopf.
+Dazu kommen eigene Zeiten zum Verlassen und Ausschalten, die Sirene (*Wie bei der Wohnung*, *Eigene Sirene*, *Keine Sirene*) und die Frage *PIN nötig?*.
+
+**Ein Sensor, mehrere Bereiche:** Er löst nur in den Bereichen aus, die gerade scharf sind. Gehört das Garagentor zur Wohnung und zum Teilbereich *Garage*, meldet bei scharfer Garage nur die Garage, bei Wohnung auf *Unterwegs* nur die Wohnung. Sind beide scharf, gehen beide in den Alarm – mit **einer gemeinsamen Meldung**, und die Sirene wird nur einmal eingeschaltet.
+
+Alarme laufen über dieselben Ausgänge wie bei der Wohnung – immer mit dem Namen des Teilbereichs, z. B. *„🚨 ALARM – Garage“*. In den Karten erscheinen Teilbereiche als Liste oder Punkte; ein Alarm im Teilbereich färbt die ganze Karte rot und zeigt ein Banner mit Entschärfen-Knopf.
 
 ### Haushalt (z. B. Wassersensoren)
-Im Reiter **Haushalt** bindest du Melder ein, die **unabhängig von der Alarmanlage** überwacht werden – auch im Modus Zuhause. Sie lösen keine Sirene aus, sondern melden sich per **Push**, **WhatsApp** und/oder **Ansage**.
+Unter **Meldungen → Wasser und Haushalt** bindest du Melder ein, die **unabhängig von der Alarmanlage** überwacht werden – auch im Modus Zuhause. Sie lösen keine Sirene aus, sondern melden sich per **Push**, **WhatsApp** und/oder **Ansage**.
 
 - Je Sensor wählst du **„Melden bei“** – z. B. *Feucht* bei einem Wassersensor. Auch andere Entitäten gehen (z. B. `sensor.trockner_status` = `fertig`).
-- **Vorschläge:** alle Wassersensoren mit einem Klick. Wohin Meldung und **Entwarnung** („Waschmaschine ist wieder trocken“) gehen, legst du in der [Benachrichtigungs-Tabelle](#benachrichtigungen--texte) fest.
+- **Vorschläge:** alle Wassersensoren mit einem Klick. Wohin Meldung und **Entwarnung** („Waschmaschine ist wieder trocken“) gehen, legst du unter [Meldungen](#benachrichtigungen--texte) fest.
 - Meldende Sensoren erscheinen auf den Karten (💧) und im Protokoll; für Automationen gibt es das Attribut `household_alerts`.
 
 ### Batterie-Überwachung
-Safe Home prüft die Batterien aller überwachten Sensoren (Batterie-Entität desselben Geräts oder Attribut `battery_level`). Unter der Schwelle (Standard **20 %**, einstellbar 5–90 %) erscheint ein gelber Chip auf den Karten, ein Protokolleintrag und – laut Benachrichtigungs-Tabelle – eine Meldung. Jede Batterie wird nur einmal gemeldet, bis sie gewechselt wurde (5 % über der Schwelle).
+Safe Home prüft die Batterien aller überwachten Sensoren (Batterie-Entität desselben Geräts oder Attribut `battery_level`). Unter der Schwelle (Standard **20 %**, einstellbar 5–90 %) erscheint ein gelber Chip auf den Karten, ein Protokolleintrag und – wenn unter *Meldungen* gewählt – eine Meldung. Jede Batterie wird nur einmal gemeldet, bis sie gewechselt wurde (5 % über der Schwelle).
 
 ---
 
@@ -249,27 +252,27 @@ Safe Home prüft die Batterien aller überwachten Sensoren (Batterie-Entität de
 | ⚙️ **Automationen** | Ereignis `safe_home_triggered`, persistente Benachrichtigung in Home Assistant |
 
 ### Akustischer Alarm
-Unter **Alarm-Aktionen → Sirene & Licht** legst du fest, wann die Sirene ertönt. Eine Zeile fasst die Einstellung zusammen, z. B. *„Sirene ertönt: Unterwegs + Nacht · von 22:00 bis 06:00 Uhr – 4 von 5 Sensoren lösen die Sirene aus“*.
+Sirenen und Alarmlicht wählst du unter **Wohnung → Was passiert bei Alarm?**. Wann die Sirene laut sein darf, steht unter **Wohnung → Feinheiten**:
 
 | Einstellung | Bedeutung |
 |---|---|
-| **Sirene im Modus** | *Unterwegs* und/oder *Nacht* (Standard: beide) |
-| **Zeitfenster** (*Erweitert*) | Von–bis, auch über Mitternacht. Standard: rund um die Uhr |
-| **Sirene je Sensor** (*Erweitert*) | Je Sensor *Sirene* oder *Still*, dazu *Alle an* / *Alle still* |
+| **Wann darf die Sirene laut sein?** | Bei *Unterwegs* und/oder *Nacht* (Standard: beide) |
+| **Nur in einem Zeitfenster** | Von–bis, auch über Mitternacht. Standard: rund um die Uhr |
+| **Sensoren ohne Sirene** | Antippen – bei diesen Sensoren bleibt die Sirene stumm |
 
 Greift eine Regel, gibt es einen **stillen Alarm**: Push, WhatsApp, Licht (und standardmäßig die Ansage) laufen, nur die Sirene bleibt aus; das Protokoll nennt den Grund. Löst währenddessen ein Sensor aus, der die Sirene darf, startet sie nachträglich. **Panikalarm** und manuelles Auslösen ertönen immer.
 
 ### Push-Benachrichtigungen
-Unter **Alarm-Aktionen → Benachrichtigungen** wählst du die Smartphones mit Companion App. Was an welches Smartphone geht, legst du in der [Tabelle](#benachrichtigungen--texte) fest. Optionen: *Kritisch – klingelt auch bei Lautlos*, unter *Erweitert* die Taste *Entschärfen* (mit Geräte-Entsperrung) und das Kamerabild.
+Unter **Meldungen → Welche Handys?** wählst du die Smartphones mit Companion App. Was an welches Smartphone geht, tippst du [darüber](#benachrichtigungen--texte) an. Unter *Feinheiten*: *Alarme klingeln auch bei Lautlos* und die Taste *Entschärfen* (mit Geräte-Entsperrung) . Das Kamerabild wählst du unter *Wohnung → Feinheiten*.
 
 ### Sprachansagen & Alexa
-Unter **Alarm-Aktionen → Sprachansagen** wählst du Sprachausgabe-Dienst und Lautsprecher. Zusätzlich:
+Unter **Meldungen → Ansagen über Lautsprecher** wählst du Sprachausgabe-Dienst und Lautsprecher. Zusätzlich:
 - **Ansage während der Eingangsverzögerung** – *„Bitte Alarmanlage innerhalb von 30 Sekunden ausschalten.“*, in Schleife mit der Restzeit (Standard alle 10 s, 0 = nur einmal).
-- **Ansage auch bei stillem Alarm**. Bei welchen Ereignissen angesagt wird (Alarm, Eingangsverzögerung, Haushalt), steht in der Spalte *Ansage* der [Benachrichtigungs-Tabelle](#benachrichtigungen--texte).
-- **Alexa-Geräte** ([Alexa Media Player](https://github.com/alandtse/alexa_media_player)): erst mit der Checkbox *Alexa-Geräte verwenden* wählbar; sie sprechen mit der normalen Alexa-Stimme, ganz ohne Sprachausgabe-Dienst.
+- **Ansage auch bei stillem Alarm**. Bei welchen Ereignissen angesagt wird (Alarm, Eingangsverzögerung, Haushalt), wählst du unter [Meldungen](#benachrichtigungen--texte).
+- **Alexa-Geräte** ([Alexa Media Player](https://github.com/alandtse/alexa_media_player)): erst mit dem Schalter *Alexa-Geräte verwenden* wählbar; sie sprechen mit der normalen Alexa-Stimme, ganz ohne Sprachausgabe-Dienst.
 
 ### WhatsApp (TextMeBot)
-Safe Home schickt Alarme direkt per WhatsApp – ohne Automation. Einstellen unter **Alarm-Aktionen → WhatsApp über TextMeBot**.
+Safe Home schickt Alarme direkt per WhatsApp – ohne Automation. Einstellen unter **Meldungen → WhatsApp**.
 
 > **Wichtig:** [TextMeBot](https://textmebot.com) ist ein **kostenpflichtiges Angebot eines Drittanbieters** (nicht von Safe Home, Home Assistant oder WhatsApp). Es gibt keine Zustellgarantie – nutze WhatsApp nur zusätzlich zu Push und Sirene. Telefonnummern und Texte werden an TextMeBot übermittelt.
 
@@ -277,24 +280,21 @@ Safe Home schickt Alarme direkt per WhatsApp – ohne Automation. Einstellen unt
 |---|---|
 | **Empfänger** | Name, WhatsApp-Nummer (international, z. B. `+491701234567`, oder Gruppen-ID) und TextMeBot-API-Key. Bis zu 10, jeder mit Häkchen **Aktiv** |
 | **Senden: sofort / nach X Min.** | Mit Wartezeit = **Eskalation**: nur, wenn der Alarm bis dahin nicht ausgeschaltet wurde |
-| **Entwarnung** | Wer eine Alarm-Nachricht bekam, erhält beim Ausschalten „✅ Entwarnung …“ (Zeile *Entwarnung nach Alarm* der Tabelle) |
-| **Weitere Meldungen** | Schaltungen, offene Sensoren, Sabotage, falscher PIN, Batterie, Haushalt – je nach Häkchen in der Spalte *WhatsApp* (an Empfänger mit „sofort“) |
+| **Entwarnung** | Wer eine Alarm-Nachricht bekam, erhält beim Ausschalten „✅ Entwarnung …“ (wenn unter *Weitere Meldungen* gewählt) |
+| **Weitere Meldungen** | Schaltungen, offene Sensoren, Sabotage, falscher PIN, Batterie, Haushalt – je nach Auswahl (an Empfänger mit „sofort“) |
 
-Welche Meldungen per WhatsApp gehen und ihren Wortlaut legst du in der [Benachrichtigungs-Tabelle](#benachrichtigungen--texte) fest. An die vorausgefüllten Beispieldaten wird nie gesendet. Lieber als Automation? Siehe [`docs/automation-whatsapp.yaml`](docs/automation-whatsapp.yaml) – bitte nur eine der beiden Varianten verwenden.
+Welche Meldungen per WhatsApp gehen und ihren Wortlaut legst du unter [Meldungen](#benachrichtigungen--texte) fest. An die vorausgefüllten Beispieldaten wird nie gesendet. Lieber als Automation? Siehe [`docs/automation-whatsapp.yaml`](docs/automation-whatsapp.yaml) – bitte nur eine der beiden Varianten verwenden.
 
 ### Benachrichtigungen & Texte
-Unter **Alarm-Aktionen → Benachrichtigungen** steht eine **Tabelle**: Zeilen sind die Ereignisse, Spalten die Kanäle.
+Unter **Meldungen** steht zu jedem Ereignis, wer es erfährt. Antippen genügt: Blau heißt „wird benachrichtigt“.
 
-| Ereignisse (Zeilen) | Kanäle (Spalten) |
+| Ereignisse | Wer |
 |---|---|
-| Alarm, Eingangsverzögerung, Scharf & unscharf, Entwarnung nach Alarm, offene Sensoren, Sensor nicht erreichbar, falscher PIN, Batterie schwach, Haushalt, Haushalt – Entwarnung | jedes Smartphone einzeln, **WhatsApp** und **Ansage** (sobald eingeschaltet) |
+| Einbruch, Jemand kommt heim, Scharf und unscharf, Wasser und Haushalt – unter *Weitere Meldungen*: Entwarnung, offene Sensoren, Sensor nicht erreichbar, falscher PIN, Batterie schwach | jedes Smartphone einzeln, **WhatsApp** und **Ansage** (sobald eingeschaltet) |
 
-- **Ein Haken pro Feld** legt fest, was wohin geht – z. B. Alarm an alle, Schaltungen nur an dein Smartphone, Haushalt zusätzlich als Ansage. Felder mit „–“ gibt es für dieses Ereignis nicht.
-- **Text direkt in der Zelle:** Der Stift in einem Feld öffnet die Texte dieses Ereignisses für diesen Kanal (Push-Titel und -Text, WhatsApp, Ansage, beim Alarm auch die Texte je Melder-Art). Ein Push-Text gilt für alle Smartphones gleich.
+- **Eigene Texte:** Unter *Feinheiten* änderst du den Wortlaut von Push, WhatsApp und Ansagen, beim Alarm auch je Art des Sensors. Ein Push-Text gilt für alle Smartphones gleich.
 - **Platzhalter** wie `{sensor}`, `{cause}`, `{mode}`, `{zone}`, `{time}`, `{date}` oder `{name}` – antippen fügt sie ein, mit **Live-Vorschau**. Unbekannte Platzhalter bleiben stehen; **Standard** setzt einen Text zurück.
-- **Eigene Texte und Sensornamen verwenden:** schaltet sich ein, sobald du einen Text änderst. Dann bekommt jeder Sensor unter *Bereiche & Sensoren* und *Haushalt* zusätzlich ein Feld *Eigener Name*, das in Push, WhatsApp, Ansagen, Protokoll und auf allen Karten verwendet wird.
-
-Beim Update von einer älteren Version übernimmt Safe Home deine bisherigen Schalter und Texte automatisch in die Tabelle.
+- **Eigener Name für einen Sensor:** Tippe den Sensor unter *Wohnung* oder *Teilbereiche* an. Der Name gilt in Push, WhatsApp, Ansagen, Verlauf und auf allen Karten.
 
 Beispiel: *Alarm – Text* = `{sensor} hat um {time} Uhr ausgelöst – bitte sofort prüfen!` → *„Eingang vorne hat um 21:47 Uhr ausgelöst – bitte sofort prüfen!“*
 
@@ -310,7 +310,7 @@ Zu jedem Alarm legt Safe Home einen **Bericht** an. Du findest ihn in der Übers
 Ist eine Kamera eingestellt, wird das **Kamerabild vom Moment des Alarms** gespeichert. Die **letzten 10 Berichte** bleiben auch nach einem Neustart erhalten.
 
 ### Funktionstest, Probelauf & Alarm von einem Sensor auslösen
-Unter **Übersicht → Funktionstest** prüfst du einzelne Ausgänge (Benachrichtigung, Sirene 3 s, Alarmlicht 5 s, Ansage, WhatsApp).
+Unter **Übersicht → Testen** prüfst du einzelne Ausgänge (Benachrichtigung, Sirene 3 s, Alarmlicht 5 s, Ansage, WhatsApp).
 
 **Probelauf:** Sensor wählen und **Probelauf** tippen. Safe Home spielt einen kompletten Alarm durch – Auslösung, Push, WhatsApp, Ansagen und Licht, genau nach deinen Einstellungen.
 - Die **Sirene bleibt aus**, alle Meldungen tragen **„TEST“**.
@@ -319,7 +319,7 @@ Unter **Übersicht → Funktionstest** prüfst du einzelne Ausgänge (Benachrich
 
 Oder du löst einen **echten Alarm von einem Sensor** aus:
 
-1. **Alarmanlage** (Haupt- und Teilbereiche) oder **Haushalt** wählen, Sensor auswählen.
+1. **Alarmanlage** (Wohnung und Teilbereiche) oder **Haushalt** wählen, Sensor auswählen.
 2. **Alarm auslösen** – mit einem zweiten Klick bestätigen.
 3. Sirenen, Licht, Ansage, Push und WhatsApp laufen **genau wie im Ernstfall**, mit dem echten Wortlaut – das Wort „Test“ taucht nirgends auf.
 4. **Rückstellung** beendet alles und stellt den Zustand davor wieder her.
@@ -330,16 +330,16 @@ Sag vorher Mitbewohnern und WhatsApp-Empfängern Bescheid.
 
 ## PINs & Sicherheit
 
-Unter **Sicherheit** bekommt jeder Home-Assistant-Benutzer einen **eigenen PIN**; dazu kommen **Gast-PINs**, z. B. für Handwerker oder Feriengäste.
+Unter **Personen** bekommt jeder Home-Assistant-Benutzer einen **eigenen PIN**; dazu kommen **Gast-PINs**, z. B. für Handwerker oder Feriengäste.
 
 | | |
 |---|---|
 | **Benutzer-PINs** | Ein PIN je Benutzer. 🎲 erzeugt einen zufälligen 6-stelligen PIN, 👁 zeigt ihn an. |
 | **Gast-PINs** | Name, PIN, **Gültig ab** / **Gültig bis** (optional), per Häkchen deaktivierbar. Status: *Aktiv*, *Geplant*, *Abgelaufen*, *Deaktiviert*, *Unbegrenzt*. |
 
-- **PIN-Funktion an/aus** – Hauptschalter unter *PIN-Eingabe*.
-- **Je Bereich:** *PIN verlangen für* Hauptbereich und jeden Teilbereich einzeln. Ein Bereich ohne Haken oder ohne zugeordneten PIN ist ohne PIN bedienbar.
-- **Je PIN:** *Darf schalten* – z. B. der Handwerker nur *Garage*.
+- **PINs verwenden** – Hauptschalter unter *PIN für die Wohnung*.
+- **Je Bereich:** Ob die Wohnung einen PIN braucht, steht unter *PIN für die Wohnung*; bei einem Teilbereich unter *PIN nötig?*. Ohne zugeordneten PIN ist ein Bereich ohne PIN bedienbar.
+- **Je PIN:** *Gilt für* – z. B. der Handwerker nur *Garage*.
 - **Sirene stumm schalten** braucht ebenfalls den PIN (abschaltbar) – ein Einbrecher am Wand-Tablet kann sie nicht abschalten. Automationen mit `safe_home.silence` brauchen keinen.
 - **Sperre nach falschen PINs:** nach 5 Fehlversuchen (einstellbar) 5 Minuten gesperrt, mit kritischer Push-Nachricht. Übersteht Neustarts.
 - Protokoll und Meldungen nennen, wessen PIN verwendet wurde. PINs sind mindestens 4 Zeichen lang und eindeutig.
@@ -349,7 +349,7 @@ Unter **Sicherheit** bekommt jeder Home-Assistant-Benutzer einen **eigenen PIN**
 
 ## Dashboard-Karten
 
-Sechs Varianten, alle unter **Karte hinzufügen** zu finden. Bei einem Alarm – im Hauptbereich oder einem Teilbereich – färbt sich bei allen Karten **der ganze Hintergrund rot**; beim Entschärfen ist alles wieder normal.
+Sechs Varianten, alle unter **Karte hinzufügen** zu finden. Bei einem Alarm – in der Wohnung oder einem Teilbereich – färbt sich bei allen Karten **der ganze Hintergrund rot**; beim Entschärfen ist alles wieder normal.
 
 | Karte | Typ | Wofür |
 |---|---|---|
@@ -376,7 +376,16 @@ events_count: 5         # Tablet: Standard 8
 show_panic: true        # Panik-Taste (2 s halten)
 zones_display: inline   # Tablet & Custom: inline | dots | hidden
 background_color: [20, 110, 70]   # eigene Hintergrundfarbe (Rot, Grün, Blau)
+haptic: true            # Vibration beim Tippen
+night_view: false       # Nachtansicht: schwarz, nur Uhr und Zustand (nicht Kompakt)
+night_from: "22:00"     # Nachtansicht von
+night_to: "06:30"       # Nachtansicht bis
+night_full: true        # ganzen Bildschirm schwarz (Standard: Tablet & Custom ja, sonst nein)
 ```
+**Sofort scharf:** *Unterwegs* oder *Nacht* etwa eine halbe Sekunde gedrückt halten – die Ausgangsverzögerung entfällt.
+
+**Nachtansicht:** richtet sich nach der Uhrzeit, nicht nach dem Modus *Nacht*. Ein Tipp zeigt die normale Karte, eine Minute nach der letzten Berührung wird es wieder dunkel. Bei Alarm, Eingangsverzögerung und Haushalts-Meldungen erscheint sie sofort. *Ganzen Bildschirm schwarz* gilt auf jedem Gerät, das dieses Dashboard zeigt – für ein Wandtablet am besten ein eigenes Dashboard anlegen. Die Helligkeit des Displays selbst kann eine Karte nicht ändern; das übernimmt z. B. Fully Kiosk Browser.
+
 Ist ein PIN nötig, öffnet sich ein Ziffernblock. Die **Hintergrundfarbe** stellst du im Karten-Editor mit drei Reglern ein – Flächen, Schrift und Akzent werden passend abgeleitet.
 
 ### Quadrat
@@ -540,9 +549,7 @@ lovelace:
 
 **Gerät springt ständig zur Anmeldeseite** (z. B. Fully Kiosk): Start-URL auf das Dashboard setzen, Web-Speicher erlauben und das Leeren von Cache/Cookies beim Neuladen ausschalten.
 
-**Eigene Texte erscheinen nicht:** In der Benachrichtigungs-Tabelle den Stift öffnen und prüfen, ob *Eigene Texte und Sensornamen verwenden* angehakt ist, dann speichern. Ein Text, der genau dem Standard entspricht, wird nicht gespeichert.
-
-**Eine Einstellung fehlt:** Oben rechts auf **Alle Einstellungen** umschalten – im Modus *Einfach* sind seltene Einstellungen ausgeblendet.
+**Eigene Texte erscheinen nicht:** Unter *Meldungen → Feinheiten* prüfen, ob *Eigene Texte verwenden* eingeschaltet ist, dann speichern. Ein Text, der genau dem Standard entspricht, wird nicht gespeichert.
 
 ---
 

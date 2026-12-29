@@ -43,14 +43,26 @@ class ReportBook:
         self._active: set[str] = set()  # Bereiche, die im laufenden Bericht noch im Alarm sind
 
     # ------------------------------------------------------------------ Laden / Speichern
-    def load(self, stored: Any) -> None:
+    def load(self, stored: Any, *running: set[str]) -> None:
+        """Gespeicherte Berichte. running = Bereiche, deren Alarm nach dem Neustart weiterläuft."""
+        active = set().union(*running)
         for item in stored if isinstance(stored, list) else []:
             if isinstance(item, dict) and item.get("id"):
+                areas = {a.get("id") for a in item.get("areas", [])}
+                if not item.get("end") and areas & active:
+                    self.current = item
+                    self._active = areas & active
+                    continue
                 if not item.get("end"):
                     # Alarm lief beim Neustart noch – Bericht trotzdem abschließen
                     item["end"] = item.get("start")
                     item["ended_by"] = item.get("ended_by") or self.ctrl.t("Neustart")
                 self.items.append(item)
+
+    def drop_missing(self, zones: set[str]) -> None:
+        """Teilbereich im Alarm inzwischen gelöscht: seinen Bericht abschließen."""
+        for area in [a for a in self._active if a != "main" and a not in zones]:
+            self.end(area, self.ctrl.t("Neustart"))
 
     def save_data(self) -> list[dict[str, Any]]:
         out = list(self.items)

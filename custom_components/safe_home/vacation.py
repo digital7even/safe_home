@@ -121,7 +121,10 @@ class Vacation:
                 self.lights_off()
             self._next.clear()
             return
+        alarm = set(self.ctrl.opt("alarm_lights") or []) if self.ctrl.alarm_active() else set()
         for light in self.lights:
+            if light in alarm:
+                continue  # leuchtet gerade für den Alarm
             due = self._next.get(light)
             if due is None:
                 # Zu Beginn verteilt einschalten, nicht alle auf einmal
@@ -146,6 +149,12 @@ class Vacation:
         self.hass.async_create_task(
             self.hass.services.async_call(domain, "turn_on" if on else "turn_off", {ATTR_ENTITY_ID: light}, blocking=False)
         )
+
+    def release(self, light: str) -> bool:
+        """Licht an den Alarm abgeben. True = der Urlaubsmodus hatte es eingeschaltet."""
+        ours = light in self._on_by_us
+        self._on_by_us.discard(light)
+        return ours
 
     def lights_off(self) -> None:
         """Nur die Lichter aus, die der Urlaubsmodus selbst eingeschaltet hat."""

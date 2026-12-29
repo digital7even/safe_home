@@ -3,7 +3,7 @@
  * Mit ❤️ entwickelt in Deutschland von Digital7even
  * https://github.com/digital7even
  */
-const SH_VERSION = "1.27.0";
+const SH_VERSION = "1.31.0";
 // Build-Kennung aus der Lade-URL (zeigt, ob die aktuelle Datei wirklich geladen wurde)
 const SH_BUILD = (() => {
   try {
@@ -117,6 +117,7 @@ const SH_EN = {
   "Pausiert (Wochenplan)": "Paused (weekly schedule)",
   "{n} von {m} zuhause": "{n} of {m} home",
   "Protokoll": "Log",
+  "mit der Wohnung": "with the house",
   "Noch keine Ereignisse": "No events yet",
   // Alarm & PIN
   "Sirene stumm": "Silence siren",
@@ -298,6 +299,17 @@ const SH_EN = {
   "Urlaub": "Vacation",
   "Simuliert Anwesenheit": "Simulating presence",
   "An – wirkt, wenn scharf": "On – active when armed",
+  "Lange drücken: sofort scharf, ohne Verzögerung": "Press and hold: arm immediately, without delay",
+  "Nachtansicht – tippen zum Bedienen": "Night view – tap to operate",
+  "Vibration beim Tippen": "Vibrate on tap",
+  "Nachtansicht (schwarz, nur Uhr und Zustand)": "Night view (black, clock and state only)",
+  "Nachtansicht von": "Night view from",
+  "Nachtansicht bis": "Night view until",
+  "Ganzen Bildschirm schwarz": "Black out the whole screen",
+  "Nur auf Geräten mit Vibration. Der Schalter „Vibration“ in deinem Home-Assistant-Profil muss an sein.": "Only on devices that can vibrate. The “Vibrate” switch in your Home Assistant profile must be on.",
+  "Richtet sich nach der Uhrzeit, nicht nach dem Modus „Nacht“. Ein Tipp zeigt für eine Minute die normale Karte. Bei Alarm und Eingangsverzögerung erscheint sie sofort.": "Follows the time of day, not the “Night” mode. A tap shows the normal card for one minute. On alarm and entry delay it appears immediately.",
+  "Für Wandtablets: überdeckt auch andere Karten, Kopfzeile und Seitenleiste. Gilt auf jedem Gerät, das dieses Dashboard zeigt.": "For wall tablets: also covers other cards, header and sidebar. Applies on every device showing this dashboard.",
+  "sofort": "immediately",
 };
 function T(de, vars) {
   let s = SH_LANG === "de" ? de : SH_EN[de] ?? de;
@@ -529,6 +541,39 @@ const STATE_INFO = {
   triggered: { label: "ALARM", sub: "Einbruch erkannt", icon: "alarm", tone: "alarm" },
   unavailable: { label: "Nicht verfügbar", sub: "Integration prüfen", icon: "warn", tone: "off" },
 };
+// Nachtansicht: Standard-Zeiten und wie lange die normale Karte nach einer Berührung sichtbar bleibt
+const NIGHT_FROM = "22:00";
+const NIGHT_TO = "06:30";
+const NIGHT_AWAKE_MS = 60000;
+let shAwakeUntil = 0;
+/** Liegt die Uhrzeit im Fenster (auch über Mitternacht)? Gleiche Zeiten = den ganzen Tag. */
+function shInWindow(from, to, now = new Date()) {
+  const min = (v) => {
+    const [h, m] = String(v || "").split(":").map(Number);
+    return Number.isFinite(h) ? h * 60 + (m || 0) : null;
+  };
+  const f = min(from);
+  const t = min(to);
+  if (f === null || t === null) return false;
+  if (f === t) return true;
+  const n = now.getHours() * 60 + now.getMinutes();
+  return f < t ? n >= f && n < t : n >= f || n < t;
+}
+const STYLE_NIGHT = `
+ha-card.nv-card{background:#000 !important; border-color:#000 !important; box-shadow:none !important; padding:0; display:grid; place-items:center; cursor:pointer}
+ha-card.nv-card.nv-sq{aspect-ratio:1/1}
+ha-card.nv-card.nv-fs{min-height:100vh !important; min-height:100dvh !important; border-radius:0}
+.nv-full{position:fixed; inset:0; z-index:9999; width:100vw; height:100vh; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; box-sizing:border-box; background:#000; display:grid; place-items:center; cursor:pointer; overflow:hidden; container:nv / inline-size;
+  font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif}
+.nv-card:focus-visible,.nv-full:focus-visible{outline:2px solid #334155; outline-offset:-4px}
+.nv-full:focus:not(:focus-visible){outline:none}
+.nv-in{text-align:center; transition:transform 1s; user-select:none; -webkit-user-select:none}
+.nv-time{font-size:clamp(3rem,24cqw,14rem); font-weight:300; line-height:1; letter-spacing:-.02em; color:#4b5a70; font-variant-numeric:tabular-nums}
+.nv-state{display:inline-flex; align-items:center; gap:.5em; margin-top:.8em; font-size:clamp(1rem,4.5cqw,2.2rem); font-weight:600; color:var(--tone); opacity:.6}
+.nv-state .ic{width:1.3em; height:1.3em}
+.nv-state i{font-style:normal; font-variant-numeric:tabular-nums}
+`;
+
 const MODE_LABEL = { away: "Unterwegs", night: "Nacht", disarmed: "Zuhause" };
 const EVENT_TONE = {
   armed: "away", disarmed: "home", triggered: "alarm", pending: "pending",
@@ -588,6 +633,10 @@ header{position:relative; display:flex; align-items:center; gap:12px}
 .mode[disabled]{opacity:.35; cursor:not-allowed}
 .mode-ic{display:grid; place-items:center; width:42px; height:42px; border-radius:13px; background:rgba(255,255,255,.06)}
 .mode-label{font-size:.86rem; font-weight:600}
+/* Lange drücken = sofort scharf: Knopf füllt sich von links (kurzes Tippen bleibt ruhig) */
+.can-lp{position:relative; overflow:hidden; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; touch-action:manipulation}
+.can-lp::after{content:""; position:absolute; inset:0; background:rgba(255,255,255,.28); transform:scaleX(0); transform-origin:left; pointer-events:none}
+.can-lp.lp::after{transform:scaleX(1); transition:transform .45s linear .15s}
 .mode.active{color:#fff; border-color:transparent}
 .mode.active.m-disarm{background:linear-gradient(150deg,#10b981,#047857); box-shadow:0 6px 18px rgba(16,185,129,.35)}
 .mode.active.m-away{background:linear-gradient(150deg,#ffba5e,#d97a1e); box-shadow:0 6px 18px rgba(255,186,94,.4)}
@@ -1197,6 +1246,11 @@ const EDITOR_LABELS = {
   square_persons: "Personen anzeigen",
   square_view: "Anordnung in der Mitte",
   zones_display: "Teilbereiche anzeigen",
+  haptic: "Vibration beim Tippen",
+  night_view: "Nachtansicht (schwarz, nur Uhr und Zustand)",
+  night_from: "Nachtansicht von",
+  night_to: "Nachtansicht bis",
+  night_full: "Ganzen Bildschirm schwarz",
   device: "Gerät",
   fullscreen: "Vollbild (für Panel-Ansicht)",
   show_clock: "Uhrzeit & Begrüßung anzeigen",
@@ -1235,6 +1289,9 @@ const EDITOR_LABELS = {
   ),
 };
 const EDITOR_HELPERS = {
+  haptic: "Nur auf Geräten mit Vibration. Der Schalter „Vibration“ in deinem Home-Assistant-Profil muss an sein.",
+  night_view: "Richtet sich nach der Uhrzeit, nicht nach dem Modus „Nacht“. Ein Tipp zeigt für eine Minute die normale Karte. Bei Alarm und Eingangsverzögerung erscheint sie sofort.",
+  night_full: "Für Wandtablets: überdeckt auch andere Karten, Kopfzeile und Seitenleiste. Gilt auf jedem Gerät, das dieses Dashboard zeigt.",
   device: "Automatisch richtet sich nach der Breite. Smartphone = eine Spalte, Tablet = größere Tasten und bis zu drei Spalten.",
   climate_entities: "Temperatur und Luftfeuchte desselben Geräts werden automatisch zu einer Kachel zusammengefasst, benannt nach dem Raum.",
   cover_entities: "Rollos werden nach dem Bereich (Raum) gruppiert, der in Home Assistant hinterlegt ist.",
@@ -1268,6 +1325,25 @@ class SafeHomeCard extends HTMLElement {
     this._toast = null;
     this._holding = false;
     this._sig = "";
+    // Jede Bedienung vibriert kurz. Der Klick nach langem Drücken wird verschluckt.
+    this.shadowRoot.addEventListener(
+      "click",
+      (e) => {
+        if (this._longFired) {
+          this._longFired = false;
+          e.stopImmediatePropagation();
+          e.preventDefault();
+          return;
+        }
+        const b = e.target.closest?.("button");
+        if (b && !b.disabled && !b.hasAttribute("data-hold")) this._haptic();
+      },
+      true
+    );
+    this._onTouch = () => {
+      // Solange bedient wird (auch andere Karten), kommt die Nachtansicht erst eine Minute nach der letzten Berührung
+      if (!this._nightShown) this._awakeUntil = Date.now() + NIGHT_AWAKE_MS;
+    };
   }
 
   static getConfigElement() {
@@ -1365,10 +1441,13 @@ class SafeHomeCard extends HTMLElement {
     }
     clearInterval(this._timer);
     this._timer = setInterval(() => this._tick(), 1000);
+    window.addEventListener("pointerdown", this._onTouch, true);
+    if (this._nightShown) this._render(); // zurück auf diese Ansicht: schwarze Ebene neu öffnen
   }
 
   disconnectedCallback() {
     clearInterval(this._timer);
+    window.removeEventListener("pointerdown", this._onTouch, true);
     this._unsubForecast();
   }
 
@@ -1395,6 +1474,75 @@ class SafeHomeCard extends HTMLElement {
     return `${d.toLocaleDateString(shLocale(), { day: "2-digit", month: "2-digit" })} ${t}`;
   }
 
+  // ---------------------------------------------------------------- Nachtansicht
+  /** Ganzen Bildschirm abdecken? Ohne Angabe: ja bei Tablet- und Custom-Karte. */
+  _nightFull() {
+    const v = this._config.night_full;
+    return v === undefined || v === null ? ["tablet", "custom"].includes(this._layout()) : !!v;
+  }
+
+  /**
+   * Nachtansicht (schwarz, nur Uhr und Zustand) gerade zeigen? Richtet sich nur nach der Uhrzeit, nicht nach
+   * dem Modus „Nacht“. Bei Alarm, Eingangsverzögerung, Haushalts-Meldung und offenem PIN-Feld nie.
+   */
+  _nightActive() {
+    const cfg = this._config;
+    if (!cfg?.night_view || this._layout() === "compact" || this._keypad) return false;
+    if (!shInWindow(cfg.night_from || NIGHT_FROM, cfg.night_to || NIGHT_TO)) return false;
+    if (Date.now() < Math.max(this._awakeUntil || 0, this._nightFull() ? shAwakeUntil : 0)) return false;
+    const st = this._hass?.states?.[this._entityId()];
+    const a = st?.attributes || {};
+    if (["triggered", "pending"].includes(st?.state) || a.siren_active) return false;
+    if ((a.zones || []).some((z) => ["triggered", "pending"].includes(z.state))) return false;
+    if ((a.household_alerts || []).length) return false;
+    return !this._detectEditing().editing;
+  }
+
+  _nightHtml(info, sub, showRing, rem) {
+    const now = new Date();
+    return `<div class="nv-in">
+        <div class="nv-time">${now.toLocaleTimeString(shLocale(), { hour: "2-digit", minute: "2-digit" })}</div>
+        <div class="nv-state">${icon(info.icon)}<span>${esc(info.label)}${showRing ? ` · <i class="count">${rem}s</i>` : ""}</span></div>
+      </div>`;
+  }
+
+  _bindNight(root) {
+    const nv = root.querySelector("[data-nightview]");
+    if (!nv) return;
+    // Oberste Ebene des Browsers: liegt auch über Kopfzeile und Seitenleiste von Home Assistant
+    if (nv.hasAttribute("popover")) {
+      try {
+        nv.showPopover();
+      } catch (e) {
+        nv.removeAttribute("popover"); // älterer Browser: als normale, feste Ebene
+      }
+    }
+    const wake = () => {
+      this._awakeUntil = Date.now() + NIGHT_AWAKE_MS;
+      if (this._nightFull()) shAwakeUntil = this._awakeUntil; // mehrere Karten: ein Tipp weckt alle
+      this._haptic();
+      this._render();
+    };
+    nv.addEventListener("click", wake);
+    nv.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        wake();
+      }
+    });
+    this._nightTick();
+  }
+
+  /** Uhr nachführen und jede Minute ein wenig versetzen, damit sich auf OLED-Displays nichts einbrennt. */
+  _nightTick() {
+    const el = this.shadowRoot.querySelector(".nv-in");
+    if (!el) return;
+    const now = new Date();
+    el.querySelector(".nv-time").textContent = now.toLocaleTimeString(shLocale(), { hour: "2-digit", minute: "2-digit" });
+    const m = now.getMinutes();
+    el.style.transform = `translate(${((m % 5) - 2) * 6}px, ${((Math.floor(m / 5) % 5) - 2) * 6}px)`;
+  }
+
   _remaining(a) {
     if (!a.delay_until) return null;
     const ms = new Date(a.delay_until).getTime() - Date.now();
@@ -1402,6 +1550,10 @@ class SafeHomeCard extends HTMLElement {
   }
 
   _tick() {
+    if (this._config?.night_view && this._hass?.states && !this._holding && !this._dragging) {
+      if (this._nightActive() !== !!this._nightShown) this._render();
+      else if (this._nightShown) this._nightTick();
+    }
     if (this._layout() === "custom") this._customTick();
     this.shadowRoot.querySelectorAll("[data-zuntil]").forEach((el) => {
       const ms = new Date(el.dataset.zuntil).getTime() - Date.now();
@@ -1412,14 +1564,14 @@ class SafeHomeCard extends HTMLElement {
     const a = st.attributes;
     const rem = this._remaining(a);
     const total = a.delay_total || 1;
-    const el = this.shadowRoot.querySelector(".count");
     const ring = this.shadowRoot.querySelector(".ring-prog");
-    if (el && rem !== null) el.textContent = `${rem}s`;
+    if (rem !== null) this.shadowRoot.querySelectorAll(".count").forEach((el) => (el.textContent = `${rem}s`));
     if (ring && rem !== null) ring.style.strokeDashoffset = String(339.3 * (1 - rem / total));
   }
 
   // ---------------------------------------------------------------- Aktionen
   _needsCode(action) {
+    action = action.replace(/!$/, "");
     const a = this._hass.states[this._entityId()]?.attributes || {};
     if (action.startsWith("zone:")) {
       // Teilbereiche haben eine eigene PIN-Pflicht
@@ -1438,9 +1590,22 @@ class SafeHomeCard extends HTMLElement {
     return false;
   }
 
+  /**
+   * Lange auf „Unterwegs“ / „Nacht“ (oder „Scharf“ eines Teilbereichs) gedrückt: ohne Ausgangsverzögerung scharf.
+   * Intern steht dafür ein „!“ am Ende der Aktion.
+   */
+  _requestInstant(action) {
+    const st = this._hass.states[this._entityId()];
+    if (!st) return;
+    // Läuft die Ausgangsverzögerung für diesen Modus schon, nur den Rest überspringen
+    if (st.state === "arming" && st.attributes.arming_target === action) return this._run("skipdelay");
+    this._request(`${action}!`);
+  }
+
   _request(action) {
     const st = this._hass.states[this._entityId()];
     if (!st) return;
+    const base = action.replace(/!$/, "");
     if (action.startsWith("zone:")) {
       if (this._needsCode(action)) {
         this._keypad = { action, code: "" };
@@ -1449,8 +1614,8 @@ class SafeHomeCard extends HTMLElement {
       return;
     }
     if (action === "disarm" && st.state === "disarmed") return;
-    if (action === "away" && st.state === "armed_away") return;
-    if (action === "night" && st.state === "armed_night") return;
+    if (base === "away" && st.state === "armed_away") return;
+    if (base === "night" && st.state === "armed_night") return;
     if (this._needsCode(action)) {
       this._keypad = { action, code: "" };
       this._render();
@@ -1460,12 +1625,17 @@ class SafeHomeCard extends HTMLElement {
   }
 
   async _run(action, code) {
+    const instant = action.endsWith("!");
+    action = action.replace(/!$/, "");
     if (action.startsWith("zone:")) {
       const [, act, zentity] = action.split(":");
       const zdata = { entity_id: zentity };
       if (code) zdata.code = code;
       try {
-        if (act === "arm") await this._hass.callService("alarm_control_panel", "alarm_arm_away", zdata);
+        if (act === "arm") {
+          await this._hass.callService("alarm_control_panel", "alarm_arm_away", zdata);
+          if (instant) await this._hass.callService("safe_home", "skip_exit_delay", { entity_id: zentity });
+        }
         else if (act === "disarm") await this._hass.callService("alarm_control_panel", "alarm_disarm", zdata);
         else if (act === "skip") await this._hass.callService("safe_home", "skip_exit_delay", { entity_id: zentity });
         this._keypad = null;
@@ -1481,8 +1651,10 @@ class SafeHomeCard extends HTMLElement {
     const data = { entity_id };
     if (code) data.code = code;
     try {
-      if (svc) await this._hass.callService("alarm_control_panel", svc, data);
-      else if (action === "silence") await this._hass.callService("safe_home", "silence", code ? { entity_id, code } : { entity_id });
+      if (svc) {
+        await this._hass.callService("alarm_control_panel", svc, data);
+        if (instant) await this._hass.callService("safe_home", "skip_exit_delay", { entity_id });
+      } else if (action === "silence") await this._hass.callService("safe_home", "silence", code ? { entity_id, code } : { entity_id });
       else if (action === "panic") await this._hass.callService("safe_home", "panic", { entity_id });
       else if (action === "skipdelay") await this._hass.callService("safe_home", "skip_exit_delay", { entity_id });
       this._keypad = null;
@@ -1501,6 +1673,7 @@ class SafeHomeCard extends HTMLElement {
   _showToast(msg, kind = "err") {
     this._toast = msg;
     this._toastKind = kind;
+    if (kind === "err") this._haptic("failure");
     this._render();
     clearTimeout(this._toastT);
     this._toastT = setTimeout(() => {
@@ -1616,6 +1789,54 @@ class SafeHomeCard extends HTMLElement {
     return a?.ui_theme === "ha" ? LOGO_COLOR_URL : LOGO_URL;
   }
 
+  /**
+   * Vibration über Home Assistant (Ereignis „haptic“): funktioniert in den Companion-Apps und im Browser und
+   * richtet sich nach dem Schalter „Vibration“ im Benutzerprofil.
+   */
+  _haptic(type = "light") {
+    if (this._config?.haptic === false) return;
+    this.dispatchEvent(new CustomEvent("haptic", { detail: type, bubbles: true, composed: true }));
+  }
+
+  /** Lange drücken (0,6 s) = sofort scharf. Wischen, Loslassen oder Abrutschen bricht ab. */
+  _bindLongPress(b) {
+    const action = b.dataset.action;
+    let t = null;
+    let x = 0;
+    let y = 0;
+    const end = () => {
+      if (!t) return;
+      clearTimeout(t);
+      t = null;
+      this._holding = false;
+      b.classList.remove("lp");
+      this._updateFromHass(this._hass); // während des Drückens aufgeschobene Änderungen nachholen
+    };
+    b.classList.add("can-lp");
+    b.addEventListener("pointerdown", (e) => {
+      if (b.disabled || (e.button !== undefined && e.button !== 0)) return;
+      this._longFired = false;
+      x = e.clientX;
+      y = e.clientY;
+      this._holding = true;
+      b.classList.add("lp");
+      t = setTimeout(() => {
+        t = null;
+        this._holding = false;
+        this._longFired = true; // der folgende Klick gehört zum langen Drücken
+        window.addEventListener("pointerup", () => setTimeout(() => (this._longFired = false), 50), { once: true });
+        b.classList.remove("lp");
+        this._haptic("heavy");
+        this._requestInstant(action);
+      }, 600);
+    });
+    b.addEventListener("pointermove", (e) => {
+      if (Math.hypot(e.clientX - x, e.clientY - y) > 12) end();
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => b.addEventListener(ev, end));
+    b.addEventListener("contextmenu", (e) => e.preventDefault());
+  }
+
   _startHold(btn) {
     this._holding = true;
     btn.classList.add("holding");
@@ -1623,6 +1844,7 @@ class SafeHomeCard extends HTMLElement {
       this._holding = false;
       btn.classList.remove("holding");
       if (navigator.vibrate) navigator.vibrate(200);
+      else this._haptic("heavy");
       this._run("panic");
     }, 2000);
   }
@@ -1676,7 +1898,7 @@ class SafeHomeCard extends HTMLElement {
     const dash = showRing ? 339.3 * (1 - rem / total) : 0;
 
     const modeBtn = (key, label, ic, active) => `
-      <button class="mode ${active ? "active" : ""} m-${key}" data-action="${key}" ${state === "triggered" && key !== "disarm" ? "disabled" : ""}>
+      <button class="mode ${active ? "active" : ""} m-${key}" data-action="${key}" ${key !== "disarm" ? `title="${T("Lange drücken: sofort scharf, ohne Verzögerung")}"` : ""} ${state === "triggered" && key !== "disarm" ? "disabled" : ""}>
         <span class="mode-ic">${icon(ic)}</span>
         <span class="mode-label">${label}</span>
       </button>`;
@@ -1691,13 +1913,16 @@ class SafeHomeCard extends HTMLElement {
       const bypassed = new Set(a.bypassed_sensors || []);
       const monitored = new Set([...(a.away_sensors || []), ...(a.night_sensors || [])]);
       const items = [...new Set([...open, ...bypassed])];
+      // Offene Sensoren, die nur zu einem Teilbereich gehören – mit dessen Namen
+      const zoneOpen = (a.zones || []).flatMap((z) => (z.open_sensors || []).filter((e) => !items.includes(e)).map((e) => [e, z.name]));
+      for (const z of a.zones || []) for (const e of z.sensors || []) monitored.add(e);
       const household = a.household_alerts || [];
       const battery = Array.isArray(a.battery_low) ? a.battery_low : [];
       sensorsHtml = `
         <div class="section">
           <div class="sec-head"><span>${T("Sensoren")}</span><span class="muted">${T("{n} überwacht", { n: monitored.size })}</span></div>
           ${
-            items.length || household.length || battery.length
+            items.length || zoneOpen.length || household.length || battery.length
               ? `<div class="chips">${battery
                   .map((b) => `<span class="chip bat">${icon("battery")}${esc(this._name(b.entity))}<em>${b.level != null ? `${b.level} %` : T("Batterie schwach")}</em></span>`)
                   .join("")}${household
@@ -1707,6 +1932,8 @@ class SafeHomeCard extends HTMLElement {
                     const isBy = bypassed.has(e);
                     return `<span class="chip ${isBy ? "by" : "open"}">${icon(isBy ? "bypass" : "door")}${esc(this._name(e))}<em>${isBy ? T("überbrückt") : T("offen")}</em></span>`;
                   })
+                  .join("")}${zoneOpen
+                  .map(([e, z]) => `<span class="chip open">${icon("door")}${esc(this._name(e))}<em>${esc(z)}: ${T("offen")}</em></span>`)
                   .join("")}</div>`
               : `<div class="allok">${icon("check")} ${T("Alles geschlossen &amp; ruhig")}</div>`
           }
@@ -1792,17 +2019,19 @@ class SafeHomeCard extends HTMLElement {
     let keypadHtml = "";
     let lockHtml = "";
     if (this._keypad) {
+      const kAct = this._keypad.action.replace(/!$/, "");
       let numeric = a.code_format === "number";
-      if (this._keypad.action.startsWith("zone:")) {
-        const z = (a.zones || []).find((x) => x.entity_id === this._keypad.action.split(":")[2]);
+      if (kAct.startsWith("zone:")) {
+        const z = (a.zones || []).find((x) => x.entity_id === kAct.split(":")[2]);
         if (z && "code_numeric" in z) numeric = !!z.code_numeric;
       }
       let label;
-      if (this._keypad.action.startsWith("zone:")) {
-        const [, act, zentity] = this._keypad.action.split(":");
+      if (kAct.startsWith("zone:")) {
+        const [, act, zentity] = kAct.split(":");
         const zname = (a.zones || []).find((z) => z.entity_id === zentity)?.name || "";
         label = `${zname} – ${act === "arm" ? T("Scharf schalten") : T("Unscharf schalten")}`;
-      } else label = T({ disarm: "Zuhause – unscharf schalten", away: "Unterwegs aktivieren", night: "Nacht aktivieren", silence: "Sirene stumm" }[this._keypad.action]);
+      } else label = T({ disarm: "Zuhause – unscharf schalten", away: "Unterwegs aktivieren", night: "Nacht aktivieren", silence: "Sirene stumm" }[kAct]);
+      if (this._keypad.action.endsWith("!")) label += ` · ${T("sofort")}`;
       const lockedUntil = a.code_locked_until ? new Date(a.code_locked_until) : null;
       const lockMin = lockedUntil && lockedUntil > Date.now() ? Math.max(1, Math.ceil((lockedUntil - Date.now()) / 60000)) : 0;
       lockHtml = lockMin ? `<div class="pad-lock">${icon("warn")}<span>${T("Zu viele falsche PINs – noch {m} Min. gesperrt", { m: lockMin })}</span></div>` : "";
@@ -1946,14 +2175,31 @@ class SafeHomeCard extends HTMLElement {
     // Alarm (Hauptbereich oder ein Teilbereich): ganze Karte rot – beim Entschärfen wieder normal
     const isAlarm = state === "triggered" || (Array.isArray(a.zones) && a.zones.some((z) => z.state === "triggered"));
 
+    // Nachtansicht: entweder statt des Karteninhalts oder als schwarze Ebene über dem ganzen Bildschirm
+    const night = this._nightActive();
+    const nightFull = night && this._nightFull();
+    const nightHtml = night ? this._nightHtml(info, sub, showRing, rem) : "";
+    if (!night) this._cardH = this.shadowRoot.querySelector("ha-card")?.offsetHeight || this._cardH;
+    this._nightShown = night;
+    const nvAttr = `data-nightview role="button" tabindex="0" aria-label="${T("Nachtansicht – tippen zum Bedienen")}"`;
+
+    if (night && !nightFull) {
+      this.shadowRoot.innerHTML = `
+      <style>${STYLE}${STYLE_NIGHT}</style>
+      <ha-card lang="${SH_LANG}" class="tone-${info.tone} nv-card ${layout === "square" ? "nv-sq" : ""} ${layout === "custom" && cfg.fullscreen ? "nv-fs" : ""}" style="min-height:${layout === "square" ? 0 : Math.max(180, this._cardH || 0)}px" ${nvAttr}>${nightHtml}</ha-card>`;
+      this._bindNight(this.shadowRoot);
+      return;
+    }
+
     this.shadowRoot.innerHTML = `
-      <style>${STYLE}${STYLE_HA}${STYLE_ALARM}${layout === "compact" ? STYLE_COMPACT : ""}${layout === "square" ? STYLE_SQUARE : ""}${layout === "tablet" ? STYLE_TABLET : ""}${layout === "custom" ? STYLE_TABLET + STYLE_CUSTOM : ""}</style>
+      <style>${night ? STYLE_NIGHT : ""}${STYLE}${STYLE_HA}${STYLE_ALARM}${layout === "compact" ? STYLE_COMPACT : ""}${layout === "square" ? STYLE_SQUARE : ""}${layout === "tablet" ? STYLE_TABLET : ""}${layout === "custom" ? STYLE_TABLET + STYLE_CUSTOM : ""}</style>
       <ha-card lang="${SH_LANG}" class="tone-${info.tone} l-${layout} ${layout === "custom" ? this._customClasses() : ""} ${isAlarm ? "is-alarm" : ""}" style="${bgStyle}">
         <div class="glow" style="background:radial-gradient(closest-side, ${shRgba(TONE_RGB[info.tone] || TONE_RGB.off, layout === "custom" ? 0.28 : 0.3)}, rgba(0,0,0,0))"></div>
         ${body}
         ${keypadHtml}
         ${this._toast ? `<div class="toast ${this._toastKind === "ok" ? "ok" : ""}">${icon(this._toastKind === "ok" ? "check" : "warn")}${esc(this._toast)}</div>` : ""}
-      </ha-card>`;
+      </ha-card>
+      ${nightFull ? `<div class="nv-full tone-${info.tone}" popover="manual" ${nvAttr}>${nightHtml}</div>` : ""}`;
 
     this._bind();
     if (layout === "custom") this._mountEmbeds();
@@ -1971,7 +2217,7 @@ class SafeHomeCard extends HTMLElement {
     const count = (z.state === "arming" || z.state === "pending") && z.delay_until
       ? ` <span class="zcount" data-zuntil="${esc(z.delay_until)}">${Math.max(0, Math.ceil((new Date(z.delay_until) - Date.now()) / 1000))}s</span>`
       : "";
-    const extra = z.state === "triggered" || z.state === "pending" ? z.trigger_cause || "" : z.schedule ? `${T("Zeitplan")} ${z.schedule}` : "";
+    const extra = z.state === "triggered" || z.state === "pending" ? z.trigger_cause || "" : [(z.follow || []).length ? T("mit der Wohnung") : "", z.schedule ? `${T("Zeitplan")} ${z.schedule}` : ""].filter(Boolean).join(" · ");
     const btn = (act, txt, ic, cls = "") => `<button class="zbtn ${cls}" data-action="zone:${act}:${e}">${icon(ic)}<span>${txt}</span></button>`;
     let btns = "";
     if (!z.entity_id) btns = "";
@@ -2811,6 +3057,10 @@ class SafeHomeCard extends HTMLElement {
         this._request(act);
       })
     );
+    root
+      .querySelectorAll('[data-action="away"], [data-action="night"], [data-action^="zone:arm:"]')
+      .forEach((b) => this._bindLongPress(b));
+    this._bindNight(root);
     root.querySelectorAll("[data-svc]").forEach((b) =>
       b.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -2986,9 +3236,10 @@ class SafeHomeBadgeCard extends HTMLElement {
       <span class="t"><b>${esc(T(info.label))}</b>${cfg.show_name ? `<small>${esc(cfg.name || a.friendly_name || "Safe Home")}</small>` : ""}</span>
       ${zHtml}
     </button>`;
-    this.shadowRoot.querySelector(".bdg").addEventListener("click", () =>
-      this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: cfg.entity }, bubbles: true, composed: true }))
-    );
+    this.shadowRoot.querySelector(".bdg").addEventListener("click", () => {
+      if (cfg.haptic !== false) this.dispatchEvent(new CustomEvent("haptic", { detail: "light", bubbles: true, composed: true }));
+      this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: cfg.entity }, bubbles: true, composed: true }));
+    });
   }
 }
 class SafeHomeBadge extends SafeHomeBadgeCard {}
@@ -3299,7 +3550,8 @@ class SafeHomeCardEditor extends HTMLElement {
         this._formBase = next;
         this._form.data = next;
         if (cfg.layout === this._typeLayout()) delete cfg.layout;
-        const relayout = (cfg.layout || this._typeLayout()) !== (this._config.layout || this._typeLayout());
+        const relayout =
+          (cfg.layout || this._typeLayout()) !== (this._config.layout || this._typeLayout()) || !!cfg.night_view !== !!this._config.night_view;
         this._emit(cfg);
         if (relayout) this._render();
       });
@@ -3316,7 +3568,8 @@ class SafeHomeCardEditor extends HTMLElement {
     const layout = this._config.layout || this._typeLayout();
     this._form.hass = this._hass;
     this._form.data = this._formBase = {
-      show_automation: true, show_sensors: true, show_events: true, show_panic: true,
+      show_automation: true, show_sensors: true, show_events: true, show_panic: true, haptic: true,
+      night_view: false, night_from: NIGHT_FROM, night_to: NIGHT_TO, night_full: ["tablet", "custom"].includes(layout),
       ...(layout === "custom" ? CUSTOM_DEFAULTS : {}),
       ...this._config,
       layout,
@@ -3342,8 +3595,17 @@ class SafeHomeCardEditor extends HTMLElement {
         },
       },
     ];
+    const night = [
+      b("night_view"),
+      ...(this._config.night_view
+        ? [
+            { type: "grid", name: "", schema: [{ name: "night_from", selector: { time: { no_second: true } } }, { name: "night_to", selector: { time: { no_second: true } } }] },
+            b("night_full"),
+          ]
+        : []),
+    ];
     if (layout === "compact") {
-      this._form.schema = base;
+      this._form.schema = [...base, b("haptic")];
       return;
     }
     if (layout === "square") {
@@ -3362,6 +3624,8 @@ class SafeHomeCardEditor extends HTMLElement {
             },
           },
         },
+        b("haptic"),
+        ...night,
       ];
       return;
     }
@@ -3383,7 +3647,7 @@ class SafeHomeCardEditor extends HTMLElement {
       },
     };
     if (layout !== "custom") {
-      this._form.schema = [...base, ...alarmPart, ...(layout === "tablet" ? [zoneSel] : [])];
+      this._form.schema = [...base, ...alarmPart, ...(layout === "tablet" ? [zoneSel] : []), b("haptic"), ...night];
       return;
     }
     const exp = (title, icon, schema) => ({ type: "expandable", name: "", title: T(title), icon, flatten: true, schema });
@@ -3403,6 +3667,8 @@ class SafeHomeCardEditor extends HTMLElement {
         },
       },
       b("fullscreen"),
+      b("haptic"),
+      ...night,
       exp("Kopfbereich & Design", "mdi:palette", [
         b("show_clock"),
         {

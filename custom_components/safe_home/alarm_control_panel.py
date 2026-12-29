@@ -164,7 +164,7 @@ class SafeHomeAlarmPanel(SafeHomeEntity, AlarmControlPanelEntity):
     # -- Aktionen -------------------------------------------------------
     async def async_alarm_disarm(self, code: str | None = None) -> None:
         await self._check_code(code, self.controller.t("Unscharf schalten"), True)
-        await self.controller.async_disarm(await self._source(self.controller.t("Manuell")))
+        await self.controller.async_disarm(await self._source(self.controller.t("Manuell")), manual=True)
 
     async def async_alarm_arm_away(self, code: str | None = None) -> None:
         await self._check_code(code, self.controller.t("Unterwegs"), self.code_arm_required)

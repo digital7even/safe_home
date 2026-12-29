@@ -123,7 +123,7 @@ def next_event(c: SafeHomeController) -> dict[str, Any] | None:
             else:
                 continue
             add(at, c.t("{zone}: {time} → scharf", zone=z.name, time=_clock(c, at, now)), "zone")
-        elif z.state == S.ARMED_AWAY:
+        elif z.state == S.ARMED_AWAY and not z.held_by_house:
             t = _parse_time(z.cfg.get("disarm_time"), "06:00:00")
             add(_at(local, t), c.t("{zone}: {time} → unscharf", zone=z.name, time=_clock(c, _at(local, t), now)), "zone")
 

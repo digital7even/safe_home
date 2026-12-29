@@ -7,7 +7,7 @@ from typing import Final
 DOMAIN: Final = "safe_home"
 NAME: Final = "Safe Home"
 MANUFACTURER: Final = "Digital7even"
-VERSION: Final = "1.27.0"
+VERSION: Final = "1.31.0"
 
 # Frontend
 FRONTEND_URL_BASE: Final = "/safe_home_static"
@@ -118,6 +118,7 @@ CONF_NIGHT_AUTO: Final = "night_auto"
 CONF_NIGHT_START: Final = "night_start"
 CONF_NIGHT_END: Final = "night_end"
 CONF_NIGHT_ONLY_HOME: Final = "night_only_when_home"
+CONF_NIGHT_REARM_MANUAL: Final = "night_rearm_manual"  # auch nach Ausschalten von Hand in der Nacht wieder Nachtmodus
 CONF_NIGHT_REARM_DELAY: Final = "night_rearm_delay"  # Minuten nach Heimkehr in der Nacht, 0 = aus
 
 DEFAULTS: Final[dict] = {
@@ -204,6 +205,7 @@ DEFAULTS: Final[dict] = {
     CONF_NIGHT_END: "06:30:00",
     CONF_NIGHT_ONLY_HOME: True,
     CONF_NIGHT_REARM_DELAY: 10,
+    CONF_NIGHT_REARM_MANUAL: False,
 }
 
 # Modi (interne Namen)

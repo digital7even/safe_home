@@ -27,6 +27,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
@@ -65,6 +66,7 @@ from .const import (
     CONF_NIGHT_END,
     CONF_NIGHT_ONLY_HOME,
     CONF_NIGHT_REARM_DELAY,
+    CONF_NIGHT_REARM_MANUAL,
     CONF_NIGHT_SENSORS,
     CONF_NIGHT_START,
     CONF_NOTIFY_DISARM_ACTION,
@@ -189,6 +191,9 @@ class SafeHomeController:
         self.night_auto: bool = False
 
         self._persons_home: dict[str, bool] = {}
+        self._left_at: dict[str, datetime] = {}  # Person -> wann sie gegangen ist
+        self._away_at_arm: set[str] = set()  # beim Scharfschalten auf Unterwegs nicht zuhause
+        self._resume_state: dict[str, Any] | None = None  # Alarm bzw. Countdown nach einem Neustart fortsetzen
         self._lights_on_by_alarm: list[str] = []
         self._unsubs: list[Callable[[], None]] = []
         self._timer_delay: Callable[[], None] | None = None
@@ -246,6 +251,29 @@ class SafeHomeController:
         """Hauptbereich scharf (Unterwegs oder Nacht) – auch während Eingangsverzögerung oder Alarm."""
         return self.state in ARMED_STATES or (self.state in (S.PENDING, S.TRIGGERED) and self.armed_mode in MODE_TO_STATE)
 
+    @staticmethod
+    def parse_dt(value: Any) -> datetime | None:
+        try:
+            return dt_util.parse_datetime(str(value)) if value else None
+        except (TypeError, ValueError):
+            return None
+
+    @staticmethod
+    def seconds_since(at: datetime | None) -> int:
+        return max(0, int((dt_util.utcnow() - at).total_seconds())) if at else 0
+
+    @property
+    def silenced(self) -> bool:
+        return self._silenced
+
+    def siren_time_left(self, elapsed: int) -> bool:
+        """Dürfte die Sirene nach dieser Zeit noch laufen?"""
+        siren = self.siren_duration()
+        return siren == 0 or elapsed < siren
+
+    def alarm_active(self) -> bool:
+        return self.state == S.TRIGGERED or self.any_zone_alarm()
+
     def alarm_ends_at(self) -> datetime | None:
         return self._alarm_end_at if self._timer_alarm else None
 
@@ -263,7 +291,7 @@ class SafeHomeController:
         """Name eines Bereichs für Meldungen und Berichte."""
         if area == "main":
             mode = self.armed_mode or self.active_mode
-            return f"{self.t('Hauptbereich')} ({self.ml(mode)})" if mode else self.t("Hauptbereich")
+            return f"{self.t('Wohnung')} ({self.ml(mode)})" if mode else self.t("Wohnung")
         zone = self.zones.get(area)
         return zone.name if zone else area
 
@@ -448,7 +476,7 @@ class SafeHomeController:
         ids: set[str] = set(self.all_sensors) | set(self.away_sensors) | set(self.night_sensors) | set(self.persons)
         ids |= set(self.open_sensors()) | set(self.bypassed) | set(self.household_alerts) | set(self.battery_low) | set(self.trigger_sensors)
         for z in self.zones.values():
-            ids |= set(getattr(z, "trigger_sensors", []) or [])
+            ids |= set(getattr(z, "trigger_sensors", []) or []) | set(z.open_sensors())
         return {e: self.friendly(e) for e in sorted(ids) if e}
 
     def friendly(self, entity_id: str) -> str:
@@ -475,10 +503,19 @@ class SafeHomeController:
         self.night_auto = bool(stored.get("night_auto", self.opt(CONF_NIGHT_AUTO)))
         for item in stored.get("events", [])[-MAX_EVENTS:]:
             self.events.append(item)
-        self.reports.load(stored.get("reports"))
+        # Berichte laufender Alarme bleiben offen – der Alarm geht nach dem Neustart weiter
+        self.reports.load(
+            stored.get("reports"),
+            {"main"} if stored.get("state") == S.TRIGGERED else set(),
+            {zid for zid, z in (stored.get("zones") or {}).items() if isinstance(z, dict) and z.get("state") == S.TRIGGERED},
+        )
+        self._silenced = bool(stored.get("silenced"))
+        self._lights_on_by_alarm = list(stored.get("alarm_lights_on") or [])
 
         restored_mode = stored.get("armed_mode")
-        if stored.get("state") in (
+        if self._restore_running(stored, restored_mode):
+            pass
+        elif stored.get("state") in (
             S.ARMED_AWAY,
             S.ARMED_NIGHT,
             S.PENDING,
@@ -500,12 +537,20 @@ class SafeHomeController:
             locked = None
         if locked and locked > dt_util.utcnow():
             self.code_locked_until = locked  # Sperre übersteht einen Neustart
-        self._wrong_codes = int(stored.get("wrong_codes", 0) or 0) if locked else 0
+        self._wrong_codes = int(stored.get("wrong_codes", 0) or 0)  # Fehlversuche zählen über einen Neustart weiter
+        if stored.get("code_locked_until") and not self.code_locked_until:
+            self._wrong_codes = 0  # Sperre ist inzwischen abgelaufen
 
         # Personen initialisieren
+        known = stored.get("persons_home") or {}
         for entity_id in self.persons:
             st = self.hass.states.get(entity_id)
-            self._persons_home[entity_id] = bool(st and st.state == STATE_HOME)
+            # Beim Start noch unbekannt: letzten Stand nehmen, sonst sähe „zuhause“ gleich wie eine Heimkehr aus
+            if st is None or st.state in INVALID_STATES:
+                self._persons_home[entity_id] = bool(known.get(entity_id))
+            else:
+                self._persons_home[entity_id] = st.state == STATE_HOME
+        self._away_at_arm = {p for p, home in self._persons_home.items() if not home}
 
         if self.all_sensors:
             self._unsubs.append(
@@ -567,9 +612,93 @@ class SafeHomeController:
             )
         )
         self._async_update(save=False)
+        # Sirenen, Sprachausgabe & Co. gibt es erst, wenn Home Assistant fertig gestartet ist
+        @callback
+        def _started(_hass: HomeAssistant) -> None:
+            self._resume_after_start(stored)
+
+        self._unsubs.append(async_at_started(self.hass, _started))
+
+    @callback
+    def _restore_running(self, stored: dict[str, Any], mode: str | None) -> bool:
+        """Laufende Ausgangsverzögerung, Eingangsverzögerung oder Alarm nach einem Neustart übernehmen."""
+        state = stored.get("state")
+        if state == S.ARMING and mode in MODE_TO_STATE:
+            until = self.parse_dt(stored.get("delay_until"))
+            left = int((until - dt_util.utcnow()).total_seconds()) if until else 0
+            if left <= 0:
+                return False
+            self.state = S.ARMING
+            self.arming_target = mode
+            self.armed_by_automation = bool(stored.get("armed_by_automation", False))
+            self.armed_by_week = bool(stored.get("armed_by_week", False))
+            self.bypassed = set(stored.get("bypassed") or [])
+            self._start_delay(left, self._finish_arming)
+            self.delay_total = max(left, int(stored.get("delay_total") or 0))
+            self._log("info", self.t("Nach Neustart: Ausgangsverzögerung läuft weiter"))
+            return True
+        if state == S.TRIGGERED or (state == S.PENDING and mode in MODE_TO_STATE):
+            self.state = S.TRIGGERED if state == S.TRIGGERED else S.PENDING
+            self.armed_mode = mode if mode in MODE_TO_STATE else None
+            self.armed_by_automation = bool(stored.get("armed_by_automation", False))
+            self.armed_by_week = bool(stored.get("armed_by_week", False))
+            self.bypassed = set(stored.get("bypassed") or [])
+            self.trigger_cause = stored.get("cause")
+            self.trigger_sensors = list(stored.get("sensors") or [])
+            self.triggered_at = self.parse_dt(stored.get("triggered_at"))
+            self.silent_reason = stored.get("silent_reason")
+            self._resume_state = stored
+            return True
+        return False
+
+    @callback
+    def _resume_after_start(self, stored: dict[str, Any]) -> None:
+        """Alarm, Countdown und geplante Schaltungen von vor dem Neustart fortsetzen."""
+        pending, self._resume_state = self._resume_state, None
+        if pending is not None and self.state == S.PENDING:
+            key = CONF_ENTRY_DELAY_AWAY if self.armed_mode == MODE_AWAY else CONF_ENTRY_DELAY_NIGHT
+            entry = int(self.opt(key) or 0)
+            self._log("info", self.t("Nach Neustart: Eingangsverzögerung beginnt von vorn"))
+            if entry > 0:
+                self._start_delay(entry, self._entry_delay_elapsed)
+                self._announce_entry()
+            else:
+                self._entry_delay_elapsed()
+        elif pending is not None and self.state == S.TRIGGERED:
+            elapsed = self.seconds_since(self.triggered_at)
+            self._log("info", self.t("Nach Neustart: Alarm läuft weiter"))
+            if 0 < self.alarm_duration() <= elapsed:
+                self.hass.async_create_task(self._async_after_trigger())
+            else:
+                if self.silent_reason is None and not self._silenced and self.siren_time_left(elapsed):
+                    self.hass.async_create_task(self._async_sirens(True))
+                self._start_alarm_timers(elapsed)
+                if pending.get("wa_active"):
+                    done = set(pending.get("wa_notified") or [])
+                    self._wa_start_alarm(elapsed)
+                    self._wa_notified = [r for r in self._wa_recipients() if r.phone in done]
+        for zone in self.zones.values():
+            zone.resume()
+        self.reports.drop_missing(set(self.zones))
+        # „Alle weg“ und „wieder Nachtmodus“ waren schon geplant
+        now = dt_util.utcnow()
+        at = self.parse_dt(stored.get("auto_arm_at"))
+        if at and not self._timer_auto_arm and self.auto_mode and self.opt(CONF_AUTO_ARM) and self.persons and self.people_home == 0 and self.state in (S.DISARMED, S.ARMED_NIGHT):
+            left = max(5, int((at - now).total_seconds()))
+            self._timer_auto_arm = async_call_later(self.hass, left, self._auto_arm_elapsed)
+            self.auto_arm_at = now + timedelta(seconds=left)
+        at = self.parse_dt(stored.get("night_rearm_at"))
+        if at and not self._timer_night_rearm and self.state == S.DISARMED:
+            left = max(5, int((at - now).total_seconds()))
+            self._timer_night_rearm = async_call_later(self.hass, left, self._night_rearm_elapsed)
+            self.night_rearm_at = now + timedelta(seconds=left)
+        self._async_update()
 
     async def async_stop(self) -> None:
         """Listener und Timer entfernen."""
+        if self.drill:
+            await self.async_drill_reset()  # ein Test darf nach dem Neuladen nicht als echter Alarm weiterlaufen
+        stored = self._data_to_save()
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
@@ -586,7 +715,7 @@ class SafeHomeController:
         for tr in self._wa_zone.values():
             for unsub in tr["timers"]:
                 unsub()
-        await self._async_save()
+        await self._store.async_save(stored)  # Stand vor dem Anhalten der Timer
 
     # ------------------------------------------------------------------
     # Öffentliche Aktionen
@@ -628,6 +757,7 @@ class SafeHomeController:
         else:
             self.bypassed = set()
 
+        previous_mode = self.active_mode
         self._cancel_delay()
         self.last_changed_by = source
         delay = 0 if skip_delay else int(
@@ -646,6 +776,7 @@ class SafeHomeController:
             self._async_update()
         else:
             self._set_armed(mode, source)
+        await self._async_follow(mode, previous_mode, delay, skip_delay)
 
         if open_now and self.opt(CONF_OPEN_POLICY) != OPEN_POLICY_BLOCK:
             names = ", ".join(self.friendly(e) for e in open_now)
@@ -661,10 +792,20 @@ class SafeHomeController:
             )
         return True
 
-    async def async_disarm(self, source: str | None = None) -> None:
-        """Alarmanlage ausschalten (Zuhause)."""
+    async def _async_follow(self, mode: str | None, previous: str | None, delay: int = 0, skip_delay: bool = False) -> None:
+        """Teilbereiche mitnehmen, die „zusammen mit der Wohnung“ geschaltet werden."""
+        for zone in list(self.zones.values()):
+            try:
+                await zone.async_follow_house(mode, previous, delay, skip_delay)
+            except Exception:  # noqa: BLE001 – ein Teilbereich darf die Wohnung nie aufhalten
+                _LOGGER.exception("Teilbereich %s konnte nicht mitgeschaltet werden", zone.name)
+
+    async def async_disarm(self, source: str | None = None, manual: bool = False, follow: bool = True) -> None:
+        """Alarmanlage ausschalten (Zuhause). manual = von Hand, follow = Teilbereiche mitnehmen."""
         source = source or self.t("Manuell")
         previous = self.state
+        previous_mode = self.active_mode
+        self._resume_state = None
         self._cancel_delay()
         self._cancel_siren_timer()
         self._cancel_alarm_timer()
@@ -721,6 +862,10 @@ class SafeHomeController:
             self.drill = None
         self._wa_also = ""
         self._async_update()
+        if follow:
+            await self._async_follow(None, previous_mode)
+        if manual and previous_mode == MODE_NIGHT and self.opt(CONF_NIGHT_REARM_MANUAL):
+            self._schedule_night_rearm()  # Einstellung: auch nach dem Ausschalten von Hand wieder Nachtruhe
 
     async def async_trigger(self, cause: str, source: str | None = None, panic: bool = False) -> None:
         """Alarm auslösen."""
@@ -807,6 +952,9 @@ class SafeHomeController:
         self._cancel_delay()
         self._log("info", self.t("Ausgangsverzögerung übersprungen ({source})", source=source))
         self._set_armed(mode, source)
+        for zone in self.zones.values():
+            if zone.state == S.ARMING and zone.armed_by == "follow":
+                await zone.async_skip_exit_delay(source)
         return True
 
     async def async_silence(self, source: str | None = None) -> None:  # noqa: D401
@@ -853,7 +1001,7 @@ class SafeHomeController:
         return self.code_numeric_for("main")
 
     def area_name(self, area: str) -> str:
-        return self.zones[area].name if area in self.zones else self.t("Hauptbereich")
+        return self.zones[area].name if area in self.zones else self.t("Wohnung")
 
     @staticmethod
     def pin_status(pin: dict[str, Any], now: datetime) -> str:
@@ -1190,6 +1338,7 @@ class SafeHomeController:
         self.state = MODE_TO_STATE[mode]
         self.armed_mode = mode
         self.arming_target = None
+        self._away_at_arm = {p for p, home in self._persons_home.items() if not home}
         self.delay_until = None
         self.delay_total = 0
         self._log("armed", self.t("{mode} – scharf ({source})", mode=self.ml(mode), source=source))
@@ -1254,23 +1403,24 @@ class SafeHomeController:
         return " ".join(parts)
 
     @callback
-    def _start_alarm_timers(self) -> None:
+    def _start_alarm_timers(self, elapsed: int = 0) -> None:
         self._cancel_alarm_timer()
         alarm = self.alarm_duration()
         if alarm > 0:
-            self._timer_alarm = async_call_later(self.hass, alarm, self._trigger_time_elapsed)
-            self._alarm_end_at = dt_util.utcnow() + timedelta(seconds=alarm)
-        self._start_siren_timer()
+            left = max(1, alarm - elapsed)
+            self._timer_alarm = async_call_later(self.hass, left, self._trigger_time_elapsed)
+            self._alarm_end_at = dt_util.utcnow() + timedelta(seconds=left)
+        self._start_siren_timer(elapsed)
 
     @callback
-    def _start_siren_timer(self) -> None:
+    def _start_siren_timer(self, elapsed: int = 0) -> None:
         """Sirene nach der eingestellten Dauer stumm schalten – der Alarm bleibt bestehen."""
         self._cancel_siren_timer()
         siren = self.siren_duration()
         alarm = self.alarm_duration()
-        if siren > 0 and (alarm == 0 or siren < alarm):
-            self._timer_siren = async_call_later(self.hass, siren, self._siren_time_elapsed)
-            self._siren_end_at = dt_util.utcnow() + timedelta(seconds=siren)
+        if siren > elapsed and (alarm == 0 or siren < alarm):
+            self._timer_siren = async_call_later(self.hass, siren - elapsed, self._siren_time_elapsed)
+            self._siren_end_at = dt_util.utcnow() + timedelta(seconds=siren - elapsed)
 
     @callback
     def _siren_time_elapsed(self, _now: datetime | None = None) -> None:
@@ -1400,17 +1550,27 @@ class SafeHomeController:
             self._log("pending", self.t("Eingangsverzögerung {delay} s: {name}", delay=entry_delay, name=name))
             self._fire_state_event()
             self._async_update()
-            self.start_entry_announcements(
-                "main",
-                lambda: self.state == S.PENDING,
-                lambda: self.delay_until,
-                lambda n, first: self.tpl("tts_entry_first", self.t("Bitte Alarmanlage innerhalb von {delay} Sekunden ausschalten.", delay=n), delay=n)
-                if first
-                else self.tpl("tts_entry_repeat", self.t("Bitte Alarmanlage ausschalten – noch {n} Sekunden.", n=n), n=n),
-            )
+            self._announce_entry()
             return
 
         self.hass.async_create_task(self.async_trigger(self.sensor_cause(entity_id)))
+
+    @callback
+    def _announce_entry(self) -> None:
+        self.start_entry_announcements(
+            "main",
+            lambda: self.state == S.PENDING,
+            lambda: self.delay_until,
+            lambda n, first: self.tpl("tts_entry_first", self.t("Bitte Alarmanlage innerhalb von {delay} Sekunden ausschalten.", delay=n), delay=n)
+            if first
+            else self.tpl("tts_entry_repeat", self.t("Bitte Alarmanlage ausschalten – noch {n} Sekunden.", n=n), n=n),
+        )
+
+    def _really_away(self, person: str) -> bool:
+        """War die Person wirklich weg? Schon beim Scharfschalten oder seit mindestens fünf Minuten –
+        so schaltet ein kurzer GPS-Aussetzer einer Person zuhause nichts aus."""
+        left = self._left_at.get(person)
+        return person in self._away_at_arm or (left is not None and dt_util.utcnow() - left >= timedelta(minutes=5))
 
     @callback
     def _handle_person_event(self, event: Event[EventStateChangedData]) -> None:
@@ -1421,13 +1581,15 @@ class SafeHomeController:
         before = self.people_home
         self._persons_home[entity_id] = new.state == STATE_HOME
         after = self.people_home
+        if after < before:
+            self._left_at[entity_id] = dt_util.utcnow()
         if before == after:
             self._async_update(save=False)
             return
 
         name = self.friendly(entity_id)
         if after == 0 and before > 0:
-            self._log("info", self.t("Alle haben das Haus verlassen (zuletzt {name})", name=name))
+            self._log("info", self.t("Alle haben die Wohnung verlassen (zuletzt {name})", name=name))
             self._cancel_night_rearm()
             if (
                 self.auto_mode
@@ -1450,7 +1612,7 @@ class SafeHomeController:
             self._cancel_auto_arm()
             auto_disarm = self.auto_mode and bool(self.opt(CONF_AUTO_DISARM))
             if (
-                before == 0
+                (before == 0 or self._really_away(entity_id))
                 and auto_disarm
                 and (
                     self.state in (S.ARMED_AWAY, S.PENDING, S.TRIGGERED)
@@ -1458,7 +1620,8 @@ class SafeHomeController:
                 )
                 and self.active_mode == MODE_AWAY
             ):
-                # Erste Person kommt heim: Unterwegs aus – nachts danach wieder Nachtmodus
+                # Jemand kommt heim: Unterwegs aus – auch wenn laut Standort schon eine andere Person da ist.
+                # Nachts danach wieder Nachtmodus
                 self.hass.async_create_task(
                     self._async_disarm_then_night(self.t("Automatik: {name} ist zuhause", name=name))
                 )
@@ -1470,6 +1633,7 @@ class SafeHomeController:
                 self.hass.async_create_task(
                     self._async_disarm_then_night(self.t("Automatik: {name} kommt nach Hause", name=name))
                 )
+            self._away_at_arm.discard(entity_id)
         self._async_update()
 
     async def _async_disarm_then_night(self, source: str) -> None:
@@ -1537,7 +1701,7 @@ class SafeHomeController:
         nobody_home = bool(self.persons) and self.people_home == 0
         if nobody_home and self.opt(CONF_NIGHT_ONLY_HOME):
             # Niemand zuhause: kein Nachtmodus. Unterwegs bleibt; ist die Anlage aus, wird sie
-            # (mit aktiver Automatik) auf Unterwegs geschaltet, damit das leere Haus geschützt ist.
+            # (mit aktiver Automatik) auf Unterwegs geschaltet, damit die leere Wohnung geschützt ist.
             if self.state == S.DISARMED and self.auto_mode and self.opt(CONF_AUTO_ARM):
                 self._cancel_auto_arm()
                 self.hass.async_create_task(
@@ -1563,7 +1727,7 @@ class SafeHomeController:
         if not self.night_active or self.state != S.ARMED_NIGHT:
             return  # Unterwegs bleibt morgens selbstverständlich scharf
         if self.persons and self.people_home == 0:
-            # Niemand mehr da: das leere Haus nie unscharf lassen
+            # Niemand mehr da: die leere Wohnung nie unscharf lassen
             if self.auto_mode and self.opt(CONF_AUTO_ARM):
                 self.hass.async_create_task(
                     self.async_arm(MODE_AWAY, self.t("Automatik: Morgen – niemand zuhause"), skip_delay=True, auto=True)
@@ -1582,7 +1746,7 @@ class SafeHomeController:
         elif action == f"{ACTION_DISARM}_{self.entry.entry_id}" and self.opt(
             CONF_NOTIFY_DISARM_ACTION
         ):
-            self.hass.async_create_task(self.async_disarm(self.t("Benachrichtigung")))
+            self.hass.async_create_task(self.async_disarm(self.t("Benachrichtigung"), manual=True))
         elif action.startswith(f"{ACTION_DISARM}_{self.entry.entry_id}_") and self.opt(CONF_NOTIFY_DISARM_ACTION):
             zone = self.zones.get(action.rsplit("_", 1)[-1])
             if zone:
@@ -1659,10 +1823,12 @@ class SafeHomeController:
         lights = list(self.opt(CONF_ALARM_LIGHTS) or [])
         if lights:
             self.reports.step("lights", self.t("Alarmlicht: {names}", names=", ".join(self.friendly(e) for e in lights)), ok=True)
-        self._lights_on_by_alarm = []
         for light in lights:
             st = self.hass.states.get(light)
-            if st is not None and st.state == STATE_OFF:
+            # Lichter des Urlaubsmodus gehören ab jetzt zum Alarm und gehen danach wieder aus.
+            # Ein zweiter Bereich im Alarm vergisst nicht, was der erste eingeschaltet hat.
+            ours = self.vacation.release(light)
+            if (ours or (st is not None and st.state == STATE_OFF)) and light not in self._lights_on_by_alarm:
                 self._lights_on_by_alarm.append(light)
             modes = (st.attributes.get("supported_color_modes") or []) if st else []
             data: dict[str, Any] = {ATTR_ENTITY_ID: light, "brightness": 255}
@@ -1819,6 +1985,11 @@ class SafeHomeController:
                     "clickAction": "/lovelace",
                     "url": "/lovelace",
                 }
+                if event:
+                    # Für die Safe-Home-App: Art der Meldung (andere Apps ignorieren die Angabe)
+                    data["safe_home_event"] = event
+                    if zone_id:
+                        data["safe_home_zone"] = zone_id
                 if use_critical:
                     data.update(
                         {
@@ -2193,7 +2364,7 @@ class SafeHomeController:
                 if d["prev"] in (S.ARMED_AWAY, S.ARMING):
                     await zone.async_arm(source, skip_delay=True)
         else:
-            await self.async_disarm(source)
+            await self.async_disarm(source, follow=False)
             if d["prev"] in MODE_TO_STATE:
                 self._set_armed(d["prev"], source)
         self.drill = None
@@ -2390,8 +2561,9 @@ class SafeHomeController:
         return ok
 
     @callback
-    def _wa_start_alarm(self) -> None:
-        """Alarm per WhatsApp: Sofort-Empfänger direkt, weitere nach ihrer Wartezeit (Eskalation)."""
+    def _wa_start_alarm(self, elapsed: int = 0) -> None:
+        """Alarm per WhatsApp: Sofort-Empfänger direkt, weitere nach ihrer Wartezeit (Eskalation).
+        elapsed > 0 = nach einem Neustart: nur noch, wer bis dahin nicht an der Reihe war."""
         self._wa_cancel()
         self._wa_alarm_active = True
         self._wa_notified = []
@@ -2408,6 +2580,8 @@ class SafeHomeController:
                 self._async_update()
 
         for rec in recipients:
+            if elapsed and rec.delay * 60 <= elapsed:
+                continue
             if rec.delay == 0:
                 self.hass.async_create_task(_send_alarm(rec, 0))
                 continue
@@ -2420,7 +2594,7 @@ class SafeHomeController:
                     self._async_update()
                     self.hass.async_create_task(_send_alarm(rec, rec.delay))
 
-            self._wa_timers.append(async_call_later(self.hass, rec.delay * 60, _escalate))
+            self._wa_timers.append(async_call_later(self.hass, rec.delay * 60 - elapsed, _escalate))
 
     @callback
     def _wa_cancel(self) -> None:
@@ -2537,9 +2711,29 @@ class SafeHomeController:
 
     @callback
     def _data_to_save(self) -> dict[str, Any]:
+        state: Any = self.state
+        mode = self.armed_mode or self.arming_target
+        if self.drill and self.drill["kind"] == "alarm" and not self.drill.get("zone"):
+            # Test-Alarm nie über einen Neustart retten – gespeichert wird der Zustand davor
+            mode = self.drill.get("prev")
+            state = MODE_TO_STATE.get(mode, S.DISARMED)
         return {
-            "state": str(self.state),
-            "armed_mode": self.armed_mode or self.arming_target,
+            "state": str(state),
+            "armed_mode": mode,
+            "delay_until": self.delay_until.isoformat() if self.delay_until else None,
+            "delay_total": self.delay_total,
+            "cause": self.trigger_cause,
+            "sensors": list(self.trigger_sensors),
+            "triggered_at": self.triggered_at.isoformat() if self.triggered_at else None,
+            "silenced": self._silenced,
+            "silent_reason": self.silent_reason,
+            "bypassed": sorted(self.bypassed),
+            "alarm_lights_on": list(self._lights_on_by_alarm),
+            "wa_active": self._wa_alarm_active,
+            "wa_notified": [r.phone for r in self._wa_notified],
+            "persons_home": dict(self._persons_home),
+            "auto_arm_at": self.auto_arm_at.isoformat() if self.auto_arm_at and self._timer_auto_arm else None,
+            "night_rearm_at": self.night_rearm_at.isoformat() if self.night_rearm_at else None,
             "auto_mode": self.auto_mode,
             "night_auto": self.night_auto,
             "armed_by_automation": self.armed_by_automation,

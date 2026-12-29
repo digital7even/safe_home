@@ -2,6 +2,65 @@
 
 All notable changes to Safe Home. German version: [CHANGELOG.de.md](CHANGELOG.de.md)
 
+## 1.31.0 – New German wording
+
+### Changed
+- **German texts:** the area with *Home*, *Away* and *Night* is now called *Wohnung* instead of *Haus*. English texts, settings, entities and automations are unchanged.
+
+## 1.30.0 – Settings reorganised, partitions together with the house
+
+### New
+- **Partitions “Together with the house”:** garage and the like arm and disarm automatically. Per partition you choose whether on *Away*, on *Night* or both.
+  - No matter whether you or the automation switches the house. You can still switch partitions on their own at any time.
+  - Can be combined with times and people.
+  - Existing partitions behave as before until you turn it on.
+  - Good to know: whoever disarms the house also disarms partitions that follow it – even if they otherwise ask for their own PIN.
+- **Settings on five pages:** *Overview*, *House*, *Partitions*, *Messages* and *People*. House and partitions are no longer mixed.
+  - Each partition has its own page with everything that belongs to it.
+  - House and partitions ask the same questions: *Which sensors? Armed when? How much time? What happens on alarm?* The current answer is always shown below.
+  - Rarely used settings are at the end under *Fine-tuning*.
+- **Tap messages instead of a table:** for every event you tap who is told about it. On phones everything is now visible without scrolling sideways.
+- **History and switching on the overview:** switch house and partitions right there. The history updates by itself.
+- **Also after disarming by hand (night):** if you like, the house returns to Night after the waiting time. Default: off.
+- **Cards:** open sensors of partitions now appear as well, with the name of the partition.
+- **Direct addresses** such as `/safe-home?zone=z1`, also used by the Android app.
+
+### Fixed
+- **Restart during an alarm:** the alarm was lost. It now continues with siren, remaining time and WhatsApp escalation.
+- **Restart during a countdown:** when leaving, the system was armed at once; when coming home, the countdown was gone. Both now continue; the time to disarm starts over.
+- **Restart with unknown location:** could look like someone coming home and disarm.
+- **Coming home while someone else is already home:** *Away* is now disarmed automatically in that case too. Short GPS dropouts do not disarm.
+- **Planned switches** (“everyone left”, “back to Night”) and the wrong-PIN counter survive a restart.
+- **Vacation mode** no longer turns off a light that is on for the alarm.
+- **Alarm lights with two areas in alarm** reliably turn off afterwards.
+- **Test alarm:** if you save while it is running, it is reset cleanly.
+
+### When updating
+- All settings are carried over, nothing needs to be set up again.
+- The *main area* is now called *house* everywhere.
+
+## 1.29.0 – Cards: press and hold, vibration and night view
+
+### New
+- **Press and hold = arm immediately:** Hold *Away* or *Night* on a card for about half a second and Safe Home arms without the exit delay. The button fills up while you hold it. This also works for *Arm* on partitions.
+  - If a PIN is required for arming, it is still requested.
+  - If the exit delay is already running, only the rest is skipped.
+- **Vibrate on tap:** Every tap on the cards vibrates briefly, press and hold a bit stronger. Can be turned off in the card editor. The *Vibrate* switch in your Home Assistant profile must be on.
+- **Night view:** At times you choose (default 22:00–06:30) the card turns black and shows only the clock and the state, heavily dimmed.
+  - A tap shows the normal card. One minute after the last touch it goes dark again.
+  - On alarm, entry delay and household messages the normal card appears immediately.
+  - *Black out the whole screen* also covers the header, sidebar and other cards – meant for wall tablets. It is preselected for *Tablet* and *Custom*.
+  - The clock moves slightly every minute to prevent burn-in on OLED displays.
+  - Available for *Standard*, *Tablet*, *Square* and *Custom*. Turn it on in the card editor.
+
+## 1.28.0 – “Simple / All settings” switch removed
+
+### Removed
+- **The *Simple / All settings* switch:** it only hid a few settings that were mostly collapsed anyway and added no real value. The Safe Home page shows all settings again, as before 1.27.0. To see less, use *Hide sub-options of disabled features* under *Info* as before.
+
+### Unchanged
+- Settings that differ from the default are still marked with a dot, *“Default: …”* and a reset button.
+
 ## 1.27.0 – Areas, reports, vacation mode and simpler settings
 
 ### New

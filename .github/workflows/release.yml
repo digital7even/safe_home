@@ -1,0 +1,42 @@
+name: Jetzt veröffentlichen
+
+# Von Hand starten: Actions → „Jetzt veröffentlichen“ → Run workflow.
+# Veröffentlicht die Version, die gerade im Repository liegt. HACS bietet sie danach als Update an.
+on:
+  workflow_dispatch:
+    inputs:
+      nur_pruefen:
+        description: "Nur prüfen, nichts veröffentlichen"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    name: Veröffentlichen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Version prüfen
+        run: python3 .github/scripts/release.py
+
+      - name: Release erstellen
+        if: ${{ !inputs.nur_pruefen }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$VERSION" "$RUNNER_TEMP/safe_home.zip" \
+            --target "$(git rev-parse HEAD)" \
+            --title "$VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --latest
+          echo "Version $VERSION ist veröffentlicht: https://github.com/$GITHUB_REPOSITORY/releases/tag/$VERSION" >> "$GITHUB_STEP_SUMMARY"

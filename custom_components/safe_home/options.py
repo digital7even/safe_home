@@ -436,6 +436,8 @@ def _clean_zones(value: Any, out: dict[str, Any], errors: dict[str, str], hass: 
             "delayed_sensors": [e for e in _ents("delayed_sensors") if e in sensors],
             "exit_delay": _num("exit_delay"),
             "entry_delay": _num("entry_delay"),
+            "follow_enabled": bool(raw.get("follow_enabled", False)),
+            "follow_modes": [m for m in ("away", "night") if m in (raw["follow_modes"] if isinstance(raw.get("follow_modes"), list) else ZONE_DEFAULTS["follow_modes"])],
             "schedule_enabled": bool(raw.get("schedule_enabled", False)),
             "arm_time": _time("arm_time"),
             "disarm_time": _time("disarm_time"),
@@ -447,6 +449,8 @@ def _clean_zones(value: Any, out: dict[str, Any], errors: dict[str, str], hass: 
         }
         if zone["siren_mode"] == "own" and not zone["sirens"]:
             errors[CONF_ZONES] = tr(hass, "{name}: bitte eigene Sirenen auswählen", name=name)
+        if zone["follow_enabled"] and not zone["follow_modes"]:
+            errors[CONF_ZONES] = tr(hass, "{name}: Unterwegs oder Nacht auswählen, damit der Teilbereich mit der Wohnung mitgeht", name=name)
         if zone["schedule_enabled"] and not days:
             errors[CONF_ZONES] = tr(hass, "{name}: mindestens einen Wochentag wählen", name=name)
         if zone["presence_enabled"] and not zone["persons"]:
