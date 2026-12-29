@@ -2,7 +2,6 @@
 import json
 import os
 import pathlib
-import py_compile
 import re
 import subprocess
 import sys
@@ -43,8 +42,8 @@ for file, pattern in (
 
 for f in COMP.rglob("*.py"):
     try:
-        py_compile.compile(str(f), cfile=os.devnull, doraise=True)
-    except py_compile.PyCompileError as e:
+        compile(f.read_text(encoding="utf-8"), str(f), "exec")
+    except SyntaxError as e:
         stop(f"Fehler in {f.name}: {e}")
 for f in COMP.rglob("*.json"):
     try:
