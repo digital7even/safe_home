@@ -3,7 +3,7 @@
  * Mit ❤️ entwickelt in Deutschland von Digital7even
  * https://github.com/digital7even
  */
-const SH_VERSION = "1.33.0";
+const SH_VERSION = "1.34.0";
 // Build-Kennung aus der Lade-URL (zeigt, ob die aktuelle Datei wirklich geladen wurde)
 const SH_BUILD = (() => {
   try {
@@ -174,6 +174,10 @@ const SH_EN = {
   "Eigenes Widget 4": "Custom widget 4",
   "Eigenes Widget {n}": "Custom widget {n}",
   "Widget wird geladen …": "Loading widget …",
+  "Erneut versuchen": "Try again",
+  "Angehalten: Beim letzten Laden ist die Seite abgestürzt oder hängen geblieben.": "Paused: the page crashed or froze while this was loading.",
+  "Angehalten: Das Widget baut sich ständig neu auf.": "Paused: the widget keeps rebuilding itself.",
+  "Angehalten nach mehreren Fehlern: {e}": "Paused after several errors: {e}",
   "Im Code fehlt die Zeile „type:“ (z. B. type: entities).": "The code is missing the line “type:” (e.g. type: entities).",
   "Eine Safe-Home-Karte kann nicht in sich selbst eingebettet werden.": "A Safe Home card cannot be embedded in itself.",
   "Die Karten-Hilfen von Home Assistant sind nicht verfügbar.": "Home Assistant's card helpers are not available.",
@@ -1141,7 +1145,7 @@ ha-card.fs{min-height:100vh; min-height:100dvh; border-radius:0; border:none; bo
 .fuel-upd{font-size:.7rem; font-weight:600; letter-spacing:.3px; text-transform:none}
 .d-tablet .fuel-price b{font-size:1.9rem}
 /* Eigene Widgets (eingebettete Dashboard-Karten) */
-.cu-embed{min-width:0; color:var(--sh-text);
+.cu-embed{position:relative; min-width:0; contain:layout; overflow:hidden; overflow:clip; overflow-clip-margin:14px; color:var(--sh-text);
   --ha-card-background:rgba(255,255,255,.04); --card-background-color:var(--sh-bg2); --ha-card-border-color:var(--sh-line);
   --ha-card-border-width:1px; --ha-card-border-radius:18px; --ha-card-box-shadow:none;
   --primary-text-color:var(--sh-text); --secondary-text-color:var(--sh-muted); --text-primary-color:#fff; --disabled-text-color:rgba(159,177,217,.5);
@@ -1156,6 +1160,8 @@ ha-card.fs{min-height:100vh; min-height:100dvh; border-radius:0; border:none; bo
   --md-sys-color-surface:var(--sh-bg2); --md-sys-color-surface-container:var(--sh-bg2); --md-sys-color-on-surface:var(--sh-text);
   --md-menu-container-color:var(--sh-bg2); --wa-color-surface-default:var(--sh-bg2); --wa-color-surface-raised:var(--sh-bg2); --wa-color-text-normal:var(--sh-text)}
 .cu-embed > *{display:block}
+::slotted(*){display:block; max-width:100%}
+.cu-retry{margin-left:auto; flex:none; min-height:36px; padding:0 14px; border:0; border-radius:12px; background:rgba(255,255,255,.12); color:inherit; font:inherit; font-weight:600; cursor:pointer}
 .cu-custom .cu-embed{--ha-card-background:transparent; --ha-card-border-width:0; --ha-card-border-color:transparent; margin:-8px -16px -16px}
 .cu-embed-msg{display:flex; align-items:center; gap:10px; padding:16px; border:1px dashed var(--sh-line); border-radius:14px; color:var(--sh-muted); font-size:.85rem; margin:0}
 .cu-custom .cu-embed-msg{margin:8px 16px 16px}
@@ -1214,6 +1220,62 @@ function shEmbedConfig(c, n) {
   const card = c[`custom_${n}_card`];
   return card && typeof card === "object" && !Array.isArray(card) && Object.keys(card).length ? card : null;
 }
+
+/**
+ * Absturz-Schutz für eigene Widgets: Solange ein Widget startet, steht ein Vermerk im Browser-Speicher. Bleibt er stehen
+ * (Seite abgestürzt oder eingefroren), wird das Widget beim nächsten Öffnen angehalten statt wieder geladen.
+ */
+const SH_GUARD = {
+  store: "safe-home-widgets",
+  boot: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+  ready: false,
+  id(n, key) {
+    let h = 5381;
+    for (let i = 0; i < key.length; i++) h = ((h * 33) ^ key.charCodeAt(i)) >>> 0;
+    return `${n}-${h.toString(36)}`;
+  },
+  change(fn) {
+    let d = {};
+    try {
+      d = JSON.parse(localStorage.getItem(this.store)) || {};
+    } catch (_) { /* leer oder gesperrt */ }
+    d = { marks: { ...d.marks }, paused: { ...d.paused } };
+    const res = fn(d);
+    try {
+      localStorage.setItem(this.store, JSON.stringify(d));
+    } catch (_) { /* Speicher gesperrt: dann ohne Absturz-Schutz */ }
+    return res;
+  },
+  /** Einmal je Seitenaufruf: übrig gebliebene Vermerke auswerten. */
+  init() {
+    if (this.ready) return;
+    this.ready = true;
+    this.change((d) => {
+      const old = Object.entries(d.marks).filter(([, m]) => m.boot !== this.boot);
+      // Hing die Seite genau beim Start eines Widgets, ist nur dieses verdächtig
+      const starting = old.filter(([, m]) => m.phase === "start");
+      for (const [id] of starting.length ? starting : old) d.paused[id] = Date.now();
+      for (const [id] of old) delete d.marks[id];
+      for (const [id, t] of Object.entries(d.paused)) if (Date.now() - t > 90 * 864e5) delete d.paused[id];
+    });
+    // Seite normal verlassen oder App gewechselt -> kein Absturz
+    const leave = () => this.change((d) => Object.entries(d.marks).forEach(([id, m]) => m.boot === this.boot && delete d.marks[id]));
+    window.addEventListener("pagehide", leave);
+    document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && leave());
+  },
+  paused(id) {
+    return this.change((d) => !!d.paused[id]);
+  },
+  release(id) {
+    this.change((d) => delete d.paused[id]);
+  },
+  mark(id, phase) {
+    this.change((d) => (d.marks[id] = { phase, boot: this.boot }));
+  },
+  clear(id) {
+    this.change((d) => delete d.marks[id]);
+  },
+};
 
 /** Anzeigename eines Widgets (eigene Widgets mit ihrer Überschrift). */
 function shWidgetName(id, c) {
@@ -1423,7 +1485,7 @@ class SafeHomeCard extends HTMLElement {
       .join("|");
     const sig = `${SH_LANG}|${st?.last_updated}|${st?.state}|${related}`;
     // Eigene Widgets bekommen jede Aktualisierung direkt (unabhängig vom Neuzeichnen)
-    if (this._embeds) for (const e of this._embeds.values()) if (e.el) try { e.el.hass = hass; } catch (_) { /* Karte selbst fehlerhaft */ }
+    if (this._embeds) for (const [n, e] of this._embeds) if (e.el) this._feedEmbed(n, e, hass);
     if (this._layout() === "custom") {
       this._ensureForecast();
       if (this._editing === undefined) this._checkEditing();
@@ -2224,7 +2286,12 @@ class SafeHomeCard extends HTMLElement {
       ${nightFull ? `<div class="nv-full tone-${info.tone}" popover="manual" ${nvAttr}>${nightHtml}</div>` : ""}`;
 
     this._bind();
-    if (layout === "custom") this._mountEmbeds();
+    // Eigene Widgets stehen außerhalb: Ein Fehler dort darf das Zeichnen der Karte nicht berühren
+    try {
+      this._mountEmbeds(layout === "custom");
+    } catch (err) {
+      console.warn("Safe Home: Eigene Widgets", err);
+    }
   }
 
   // ================================================================ Teilbereiche
@@ -2720,37 +2787,101 @@ class SafeHomeCard extends HTMLElement {
     return title ? this._box(esc(title), inner, "", "cu-custom") : `<div class="cu-embed-wrap">${inner}</div>`;
   }
 
-  _embedMsg(e) {
-    return e.error
-      ? `<div class="cu-embed-msg err">${icon("warn")}<span>${esc(e.error)}</span></div>`
+  /** Inhalt eines Platzes: Das Widget selbst hängt am Kartenelement und erscheint über den Slot – sonst dieser Hinweis. */
+  _embedSlot(n, e) {
+    const msg = e.error
+      ? `<div class="cu-embed-msg err">${icon("warn")}<span>${esc(e.error)}</span><button type="button" class="cu-retry" data-embed-retry="${n}">${T("Erneut versuchen")}</button></div>`
       : `<div class="cu-embed-msg">${icon("code")}<span>${T("Widget wird geladen …")}</span></div>`;
+    return `<slot name="safe-home-embed-${n}">${msg}</slot>`;
   }
 
-  /** Nach jedem Neuzeichnen: zwischengespeicherte Karten in ihre Plätze einhängen. */
-  _mountEmbeds() {
-    const c = this._config;
-    if (!this._embeds) this._embeds = new Map();
+  _paintEmbed(n, e) {
+    const host = this.shadowRoot.querySelector(`.cu-embed[data-embed="${n}"]`);
+    if (!host || this._embeds?.get(n) !== e) return;
+    host.innerHTML = this._embedSlot(n, e);
+    host.querySelector("[data-embed-retry]")?.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      SH_GUARD.release(SH_GUARD.id(n, e.key));
+      this._dropEmbed(n);
+      this._mountEmbeds(true);
+    });
+  }
+
+  _dropEmbed(n) {
+    const e = this._embeds?.get(n);
+    if (!e) return;
+    this._embeds.delete(n);
+    clearTimeout(e.watchT);
+    clearTimeout(e.rebuildT);
+    if (e.marked) SH_GUARD.clear(SH_GUARD.id(n, e.key));
+    e.el?.remove();
+  }
+
+  /** Widget anhalten: entfernen und Hinweis mit „Erneut versuchen“ zeigen. */
+  _stopEmbed(n, e, text) {
+    if (this._embeds?.get(n) !== e) return;
+    clearTimeout(e.watchT);
+    clearTimeout(e.rebuildT);
+    if (e.marked) SH_GUARD.clear(SH_GUARD.id(n, e.key));
+    e.marked = false;
+    e.el?.remove();
+    e.el = null;
+    e.error = text;
+    this._paintEmbed(n, e);
+  }
+
+  /**
+   * Nach jedem Neuzeichnen: Plätze füllen. Die Widgets selbst bleiben dabei eingehängt (als Kinder des Kartenelements),
+   * laufen also weiter, statt jedes Mal neu zu starten.
+   */
+  _mountEmbeds(active) {
+    if (!this._embeds) {
+      if (!active) return;
+      this._embeds = new Map();
+    }
     for (const n of SH_EMBED_SLOTS) {
-      const cfg = shEmbedConfig(c, n);
+      const cfg = active ? shEmbedConfig(this._config, n) : null;
       if (!cfg) {
-        this._embeds.delete(n);
+        this._dropEmbed(n);
         continue;
       }
       const key = JSON.stringify(cfg);
       let e = this._embeds.get(n);
       if (!e || e.key !== key) {
-        e = { key, el: null, error: null };
+        this._dropEmbed(n);
+        SH_GUARD.init();
+        e = { key, cfg, el: null, error: null, rebuilds: [], fails: 0, marked: false };
         this._embeds.set(n, e);
-        this._createEmbed(n, e, cfg);
+        if (SH_GUARD.paused(SH_GUARD.id(n, key))) e.error = T("Angehalten: Beim letzten Laden ist die Seite abgestürzt oder hängen geblieben.");
+        else this._queueEmbed(n, e);
       }
-      const host = this.shadowRoot.querySelector(`.cu-embed[data-embed="${n}"]`);
-      if (!host) continue;
-      if (e.el) host.appendChild(e.el);
-      else host.innerHTML = this._embedMsg(e);
+      this._paintEmbed(n, e);
     }
   }
 
-  async _createEmbed(n, e, cfg) {
+  /** Widgets nacheinander starten und erst, wenn die Alarmanlage selbst zu sehen ist. */
+  _queueEmbed(n, e) {
+    const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    this._embedQueue = (this._embedQueue || Promise.resolve()).then(async () => {
+      if (this._embeds?.get(n) !== e) return;
+      await Promise.race([new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 0))), wait(300)]);
+      if (this._embeds?.get(n) !== e) return;
+      const id = SH_GUARD.id(n, e.key);
+      e.marked = true;
+      SH_GUARD.mark(id, "start");
+      await this._createEmbed(n, e);
+      await wait(250);
+      if (this._embeds?.get(n) !== e || !e.marked) return;
+      SH_GUARD.mark(id, "watch");
+      e.watchT = setTimeout(() => {
+        e.marked = false;
+        SH_GUARD.clear(id);
+      }, 10000);
+    }).catch((err) => console.warn("Safe Home: Eigenes Widget", err));
+  }
+
+  async _createEmbed(n, e) {
+    const cfg = e.cfg;
     try {
       if (!cfg.type || typeof cfg.type !== "string") throw new Error(T("Im Code fehlt die Zeile „type:“ (z. B. type: entities)."));
       if (/^custom:safe-home/.test(cfg.type)) throw new Error(T("Eine Safe-Home-Karte kann nicht in sich selbst eingebettet werden."));
@@ -2758,27 +2889,69 @@ class SafeHomeCard extends HTMLElement {
       if (this._embeds?.get(n) !== e) return;
       if (!helpers?.createCardElement) throw new Error(T("Die Karten-Hilfen von Home Assistant sind nicht verfügbar."));
       const el = helpers.createCardElement(cfg);
-      el.classList.add("cu-embed-card");
+      el.slot = `safe-home-embed-${n}`;
       // Karte aus HACS erst nachgeladen -> Home Assistant meldet „ll-rebuild“: nur dieses Widget neu erzeugen
       el.addEventListener("ll-rebuild", (ev) => {
         ev.stopPropagation();
-        if (this._embeds?.get(n) !== e) return;
-        const next = { key: e.key, el: null, error: null };
-        this._embeds.set(n, next);
-        el.remove();
-        this._createEmbed(n, next, cfg);
+        if (this._embeds?.get(n) === e && e.el === el) this._rebuildEmbed(n, e);
       });
+      this._watchUpdates(n, e, el);
       if (this._hass) el.hass = this._hass;
       e.el = el;
+      e.error = null;
+      this.appendChild(el);
     } catch (err) {
-      if (this._embeds?.get(n) !== e) return;
-      e.error = err?.message || String(err);
+      this._stopEmbed(n, e, err?.message || String(err));
     }
-    const host = this.shadowRoot.querySelector(`.cu-embed[data-embed="${n}"]`);
-    if (!host) return;
-    host.replaceChildren();
-    if (e.el) host.appendChild(e.el);
-    else host.innerHTML = this._embedMsg(e);
+  }
+
+  /** Neuaufbau auf Wunsch des Widgets – immer langsamer und nach fünf Mal in 30 Sekunden ist Schluss. */
+  _rebuildEmbed(n, e) {
+    const now = Date.now();
+    e.rebuilds = e.rebuilds.filter((t) => now - t < 30000);
+    if (e.rebuilds.length >= 5) {
+      this._stopEmbed(n, e, T("Angehalten: Das Widget baut sich ständig neu auf."));
+      return;
+    }
+    clearTimeout(e.rebuildT);
+    e.rebuildT = setTimeout(() => {
+      if (this._embeds?.get(n) !== e) return;
+      e.rebuilds.push(Date.now());
+      e.el?.remove();
+      e.el = null;
+      this._createEmbed(n, e);
+    }, 100 * e.rebuilds.length);
+  }
+
+  /** Neue Daten weitergeben; wirft das Widget fünfmal hintereinander Fehler, wird es angehalten. */
+  _feedEmbed(n, e, hass) {
+    try {
+      e.el.hass = hass;
+      e.fails = 0;
+    } catch (err) {
+      this._countFail(n, e, "fails", err);
+    }
+  }
+
+  _countFail(n, e, what, err) {
+    e[what] = (e[what] || 0) + 1;
+    if (e[what] >= 5) this._stopEmbed(n, e, T("Angehalten nach mehreren Fehlern: {e}", { e: err?.message || String(err) }));
+  }
+
+  /** Die meisten Karten zeichnen erst später (Lit) – Fehler dabei mitzählen. */
+  _watchUpdates(n, e, el) {
+    if (typeof el.performUpdate !== "function") return;
+    const orig = el.performUpdate;
+    el.performUpdate = (...args) => {
+      try {
+        const res = orig.apply(el, args);
+        e.drawFails = 0;
+        return res;
+      } catch (err) {
+        if (e.el === el || !e.el) setTimeout(() => this._countFail(n, e, "drawFails", err), 0);
+        throw err;
+      }
+    };
   }
 
   _renderCustom(p) {

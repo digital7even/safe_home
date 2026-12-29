@@ -2,6 +2,20 @@
 
 All notable changes to Safe Home. German version: [CHANGELOG.de.md](CHANGELOG.de.md)
 
+## 1.34.0 – Custom widgets no longer bring down the dashboard
+
+### New
+- **Faulty widgets are stopped individually:** the reason and *Try again* appear in their place, and the rest of the dashboard keeps running. This applies when a widget keeps rebuilding itself or reports errors five times in a row.
+- **Crash protection:** if the page crashes or freezes while a custom widget is starting, that widget stays paused the next time you open the page. You can always get back into the dashboard.
+
+### Changed
+- **Widgets keep running:** when the card redraws, custom widgets are no longer detached and attached again. Cameras, maps and charts no longer restart all the time.
+- **Alarm first:** state and buttons appear before the custom widgets, which then load one after the other.
+- **Own frame:** a widget can no longer extend over other areas.
+
+### Fixed
+- A widget that kept requesting a rebuild could freeze the whole dashboard.
+
 ## 1.33.0 – Header and menu stay in place
 
 ### Fixed

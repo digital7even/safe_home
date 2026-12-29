@@ -2,6 +2,20 @@
 
 Alle wichtigen Änderungen an Safe Home. English version: [CHANGELOG.md](CHANGELOG.md)
 
+## 1.34.0 – Eigene Widgets bringen das Dashboard nicht mehr zum Absturz
+
+### Neu
+- **Fehlerhafte Widgets werden einzeln angehalten:** An ihrer Stelle stehen der Grund und *Erneut versuchen*, der Rest des Dashboards läuft weiter. Das greift, wenn ein Widget sich ständig neu aufbaut oder fünfmal hintereinander Fehler meldet.
+- **Absturz-Schutz:** Stürzt die Seite ab oder friert sie ein, während ein eigenes Widget startet, bleibt es beim nächsten Öffnen angehalten. So kommst du immer wieder ins Dashboard.
+
+### Geändert
+- **Widgets laufen durch:** Wenn sich die Karte neu zeichnet, werden eigene Widgets nicht mehr aus- und wieder eingehängt. Kameras, Karten und Diagramme starten dadurch nicht mehr ständig neu.
+- **Alarm zuerst:** Zustand und Knöpfe erscheinen vor den eigenen Widgets, diese laden danach der Reihe nach.
+- **Eigener Rahmen:** Ein Widget kann nicht mehr über andere Bereiche hinausragen.
+
+### Behoben
+- Ein Widget, das immer wieder einen Neuaufbau anforderte, konnte das ganze Dashboard einfrieren.
+
 ## 1.33.0 – Kopfzeile und Menü bleiben stehen
 
 ### Behoben

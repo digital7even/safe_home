@@ -7,7 +7,7 @@ from typing import Final
 DOMAIN: Final = "safe_home"
 NAME: Final = "Safe Home"
 MANUFACTURER: Final = "Digital7even"
-VERSION: Final = "1.33.0"
+VERSION: Final = "1.34.0"
 
 # Frontend
 FRONTEND_URL_BASE: Final = "/safe_home_static"

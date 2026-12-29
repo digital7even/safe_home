@@ -9,7 +9,7 @@ Arms and disarms itself, alerts you on every channel – and looks good doing it
 <p align="center">
   <img src="https://img.shields.io/badge/HACS-Custom-0b2463?style=for-the-badge" alt="HACS">
   <img src="https://img.shields.io/badge/Home%20Assistant-2024.12%2B-0b2463?style=for-the-badge" alt="HA">
-  <img src="https://img.shields.io/badge/Version-1.33.0-e8213b?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/Version-1.34.0-e8213b?style=for-the-badge" alt="Version">
 </p>
 
 <p align="center"><b>English</b> · <a href="README.de.md">Deutsch</a> · <a href="CHANGELOG.md">Release notes</a></p>
@@ -477,6 +477,8 @@ layout_order:           # set by drag & drop
 </details>
 
 **Arranging:** in the card editor under *Layout* by drag & drop, or directly on the dashboard (edit mode) via each widget's handle. On smartphones the columns are stacked.
+
+**If a custom widget causes errors:** Safe Home stops only that widget and shows the reason and *Try again* in its place – for example if it keeps rebuilding itself or reports errors five times in a row. If the page crashes or freezes while a widget is starting, the widget stays paused the next time you open the page in this browser. If a third-party widget computes endlessly, a card cannot interrupt it: close the page and open it again.
 
 ---
 

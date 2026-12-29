@@ -9,7 +9,7 @@ Schaltet sich selbst scharf und unscharf, meldet sich auf allen Kanälen – und
 <p align="center">
   <img src="https://img.shields.io/badge/HACS-Custom-0b2463?style=for-the-badge" alt="HACS">
   <img src="https://img.shields.io/badge/Home%20Assistant-2024.12%2B-0b2463?style=for-the-badge" alt="HA">
-  <img src="https://img.shields.io/badge/Version-1.33.0-e8213b?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/Version-1.34.0-e8213b?style=for-the-badge" alt="Version">
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>Deutsch</b> · <a href="CHANGELOG.de.md">Release Notes</a></p>
@@ -477,6 +477,8 @@ layout_order:           # wird per Drag & Drop gesetzt
 </details>
 
 **Anordnen:** im Karten-Editor unter *Anordnung* per Drag & Drop oder direkt im Dashboard (Bearbeiten) über die Griffleiste jedes Widgets. Auf dem Smartphone stehen die Spalten untereinander.
+
+**Wenn ein eigenes Widget Fehler macht:** Safe Home hält nur dieses Widget an und zeigt an seiner Stelle den Grund und *Erneut versuchen* – etwa wenn es sich ständig neu aufbaut oder fünfmal hintereinander Fehler meldet. Stürzt die Seite ab oder friert sie ein, während ein Widget startet, bleibt es beim nächsten Öffnen in diesem Browser angehalten. Rechnet ein fremdes Widget endlos, kann eine Karte das nicht unterbrechen: Dann die Seite schließen und neu öffnen.
 
 ---
 
