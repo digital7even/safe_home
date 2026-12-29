@@ -9,7 +9,7 @@ Arms and disarms itself, alerts you on every channel – and looks good doing it
 <p align="center">
   <img src="https://img.shields.io/badge/HACS-Custom-0b2463?style=for-the-badge" alt="HACS">
   <img src="https://img.shields.io/badge/Home%20Assistant-2024.12%2B-0b2463?style=for-the-badge" alt="HA">
-  <img src="https://img.shields.io/badge/Version-1.31.0-e8213b?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/Version-1.32.0-e8213b?style=for-the-badge" alt="Version">
 </p>
 
 <p align="center"><b>English</b> · <a href="README.de.md">Deutsch</a> · <a href="CHANGELOG.md">Release notes</a></p>
@@ -106,7 +106,7 @@ After installation, **Safe Home** appears in the sidebar (administrators only). 
 | Page | Content |
 |---|---|
 | **Overview** | State of the house with the three modes, next planned step, open sensors, partitions to switch, **History**, **Recent alarms**, **Test** and **Appearance** |
-| **House** | Only the house with *Home*, *Away* and *Night* |
+| **House** (or *Apartment* or your own name) | Only the main area with *Home*, *Away* and *Night* |
 | **Partitions** | Garage, basement and the like – each with its own page |
 | **Messages** | Who gets told what? Plus phones, WhatsApp, announcements, water and household |
 | **People** | PINs for users and guests |
@@ -121,6 +121,7 @@ After installation, **Safe Home** appears in the sidebar (administrators only). 
 
 *Change* opens a question. What you rarely need is at the end of the page under **Fine-tuning** (e.g. alarm duration, siren time window, weekly schedule, PIN lock).
 
+- **House, apartment or your own name:** during setup or under *House → What is this area called?* you decide what your main area is called. The name is used on the page, on the cards, in messages, in the history and in the app. This guide calls it *House*.
 - **Appearance** (under *Overview*): *Use the Home Assistant design* (beta), *Expand everything* and *Hide what is turned off* (default: on – settings of a switched-off feature only appear once you switch it on).
 - **Straight to a page:** `/safe-home?page=house`, `?page=messages` or `?zone=z1` opens the matching place – the Android app does the same.
 
@@ -505,7 +506,7 @@ Safe Home ships its own HA theme with a light and a dark mode – it is added au
 | `sensor.safe_home_last_alarm` | Time of the last alarm |
 | `sensor.safe_home_people_home` | Number of people at home |
 
-*(Exact IDs depend on name and language.)* Useful attributes of the alarm system: `triggered_sensors`, `silent_alarm`, `silent_reason`, `household_alerts`, `zones`, `sensor_names`, `next_event` (next planned step), `reports` (last 10 alarm reports) and `vacation`.
+*(Exact IDs depend on name and language.)* Useful attributes of the alarm system: `triggered_sensors`, `silent_alarm`, `silent_reason`, `household_alerts`, `zones`, `sensor_names`, `main_area` (`house`, `apartment` or your own name), `next_event` (next planned step), `reports` (last 10 alarm reports) and `vacation`.
 
 ### Services
 | Service | Description |

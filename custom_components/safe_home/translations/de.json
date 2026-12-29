@@ -7,6 +7,7 @@
         "description": "Willkommen bei Safe Home – deiner Alarmanlage für Home Assistant. Fünf kurze Fragen, alles Weitere stellst du später auf der Safe-Home-Seite in der Seitenleiste ein.",
         "data": {
           "name": "Name der Alarmanlage",
+          "main_area": "Wie soll dein Hauptbereich heißen? (du kannst auch einen eigenen Namen eintippen)",
           "away_sensors": "Welche Türen, Fenster und Bewegungsmelder sollen überwacht werden?",
           "night_sensors": "Welche davon auch nachts? (leer = alle)",
           "delayed_sensors": "Durch welche Tür kommst du heim? (Eingangsverzögerung)"
@@ -117,6 +118,12 @@
       "options": {
         "bypass": "Überbrücken und melden (Sensor wird überwacht, sobald er geschlossen ist)",
         "block": "Scharfschalten verhindern und melden"
+      }
+    },
+    "main_area": {
+      "options": {
+        "house": "Haus",
+        "apartment": "Wohnung"
       }
     }
   },

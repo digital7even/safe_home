@@ -3,7 +3,7 @@
  * Mit ❤️ entwickelt in Deutschland von Digital7even
  * https://github.com/digital7even
  */
-const PANEL_VERSION = "1.31.0";
+const PANEL_VERSION = "1.32.0";
 const P_LOGO = new URL("./logo-white.png", import.meta.url).href;
 const P_LOGO_COLOR = new URL("./logo.png", import.meta.url).href;
 
@@ -598,7 +598,7 @@ const PANEL_EN = {
   "Ansehen": "View",
   "Auch nach dem Ausschalten von Hand": "Also after disarming by hand",
   "Auf Unterwegs – und wieder aus, wenn jemand heimkommt": "To Away – and off again when someone comes home",
-  "Aus der Wohnung entfernen": "Remove from the house",
+  "Aus dem Haus entfernen": "Remove from the house",
   "Aus dem Teilbereich entfernen": "Remove from the partition",
   "Ausgeschaltet": "Off",
   "Ausgeschaltetes ausblenden": "Hide what is turned off",
@@ -618,27 +618,27 @@ const PANEL_EN = {
   "Eigene Texte verwenden": "Use custom texts",
   "Eigener Name": "Custom name",
   "Ein PIN braucht mindestens einen Bereich.": "A PIN needs at least one area.",
-  "Ein Sensor darf auch zur Wohnung und zu mehreren Teilbereichen gehören.": "A sensor may also belong to the house and to several partitions.",
+  "Ein Sensor darf auch zum Haus und zu mehreren Teilbereichen gehören.": "A sensor may also belong to the house and to several partitions.",
   "Einbruch": "Intrusion",
   "Einstellungen einer ausgeschalteten Funktion erscheinen erst, wenn du sie einschaltest. Gilt nur für dieses Gerät.": "Settings of a feature that is off only appear once you turn it on. Applies to this device only.",
-  "Endet die Uhrzeit, bleibt der Teilbereich scharf, solange die Wohnung noch scharf ist – und umgekehrt.": "When the time ends, the partition stays armed as long as the house is armed – and vice versa.",
+  "Endet die Uhrzeit, bleibt der Teilbereich scharf, solange das Haus noch scharf ist – und umgekehrt.": "When the time ends, the partition stays armed as long as the house is armed – and vice versa.",
   "Entwarnung im Haushalt": "All-clear in the household",
   "Entwarnung, Batterie, falscher PIN und mehr": "All-clear, battery, wrong PIN and more",
   "Erst speichern": "Save first",
-  "Es ertönen dieselben Sirenen wie bei der Wohnung.": "The same sirens as for the house sound.",
+  "Es ertönen dieselben Sirenen wie beim Haus.": "The same sirens as for the house sound.",
   "Es gelten die PINs aus Personen": "The PINs from People apply",
   "Es ist nichts geplant": "Nothing is planned",
   "Es sieht aus, als wäre jemand da": "It looks as if someone is home",
-  "Es sieht aus, als wäre jemand da: Lichter gehen zufällig an und aus, Rollläden fahren zu festen Zeiten – solange die Wohnung scharf ist.": "It looks as if someone is home: lights turn on and off randomly, blinds move at fixed times – as long as the house is armed.",
+  "Es sieht aus, als wäre jemand da: Lichter gehen zufällig an und aus, Rollläden fahren zu festen Zeiten – solange das Haus scharf ist.": "It looks as if someone is home: lights turn on and off randomly, blinds move at fixed times – as long as the house is armed.",
   "Feinheiten": "Fine-tuning",
   "Fertig": "Done",
   "Gast": "Guest",
   "Geht automatisch mit an und aus": "Switches on and off automatically with the house",
-  "Geht mit, wenn die Wohnung steht auf:": "Follows when the house is set to:",
+  "Geht mit, wenn das Haus steht auf:": "Follows when the house is set to:",
   "Gilt für": "Valid for",
   "Hauptschalter für alle PINs": "Main switch for all PINs",
-  "Wohnung": "House",
-  "Hier steht nur, was deine Wohnung betrifft. Garage, Keller und Co. findest du unter Teilbereiche.": "Only things about your house are here. Garage, basement and the like are under Partitions.",
+  "Haus": "House",
+  "Hier steht nur, was dein Haus betrifft. Garage, Keller und Co. findest du unter Teilbereiche.": "Only things about your house are here. Garage, basement and the like are under Partitions.",
   "Home-Assistant-Design": "Home Assistant design",
   "Home-Assistant-Design verwenden (Beta)": "Use the Home Assistant design (beta)",
   "Ja, zum Ausschalten": "Yes, to disarm",
@@ -654,8 +654,8 @@ const PANEL_EN = {
   "Leere oder unveränderte Texte nutzen den Standard. Platzhalter wie {sensor} werden beim Senden ersetzt – antippen fügt sie ein. Eigene Sensornamen trägst du direkt beim Sensor ein.": "Empty or unchanged texts use the default. Placeholders like {sensor} are replaced when sending – tap to insert them. Enter custom sensor names directly at the sensor.",
   "Meldung, Sirene, Probelauf": "Message, siren, dry run",
   "Meldungen": "Messages",
-  "Mit der Wohnung": "With the house",
-  "Mit der Wohnung bei {m}": "With the house on {m}",
+  "Mit dem Haus": "With the house",
+  "Mit dem Haus bei {m}": "With the house on {m}",
   "Nach Uhrzeit": "By time",
   "Name, Sensoren ohne Sirene, Löschen": "Name, sensors without siren, delete",
   "Nein": "No",
@@ -673,20 +673,20 @@ const PANEL_EN = {
   "Ob ein Teilbereich einen PIN braucht, stellst du beim Teilbereich ein.": "Whether a partition needs a PIN is set in the partition.",
   "Offen: {names}": "Open: {names}",
   "PIN eingeben": "Enter PIN",
-  "PIN für die Wohnung": "PIN for the house",
+  "PIN für das Haus": "PIN for the house",
   "PIN nötig?": "PIN needed?",
   "PIN zum Ausschalten": "PIN to disarm",
   "PINs sind ausgeschaltet – jeder mit Zugriff aufs Dashboard kann schalten.": "PINs are off – anyone with access to the dashboard can switch.",
   "PINs sind ganz ausgeschaltet. Einschalten kannst du sie unter Personen.": "PINs are completely off. You can turn them on under People.",
   "PINs verwenden": "Use PINs",
   "Safe-Home-Design": "Safe Home design",
-  "Schaltest du nachts von Hand aus, geht die Wohnung nach derselben Wartezeit wieder auf Nacht – wenn jemand zuhause ist.": "If you disarm by hand at night, the house returns to Night after the same waiting time – if someone is home.",
+  "Schaltest du nachts von Hand aus, geht das Haus nach derselben Wartezeit wieder auf Nacht – wenn jemand zuhause ist.": "If you disarm by hand at night, the house returns to Night after the same waiting time – if someone is home.",
   "Scharf und unscharf": "Armed and disarmed",
   "Seite und alle Safe-Home-Karten übernehmen die Farben deines Home-Assistant-Designs. Gilt für alle Geräte, nach dem Speichern.": "The page and all Safe Home cards use the colours of your Home Assistant theme. Applies to all devices after saving.",
   "Sensoren ohne Sirene": "Sensors without siren",
   "Sirene stumm": "Mute siren",
   "Sperre nach {n} falschen PINs": "Lockout after {n} wrong PINs",
-  "Teilbereich gelöscht – seine Sensoren gehören jetzt zur Wohnung": "Partition deleted – its sensors now belong to the house",
+  "Teilbereich gelöscht – seine Sensoren gehören jetzt zum Haus": "Partition deleted – its sensors now belong to the house",
   "Teile deines Zuhauses, die du einzeln schalten kannst, zum Beispiel die Garage. Tippe einen an, um ihn einzustellen.": "Parts of your home that you can switch separately, for example the garage. Tap one to set it up.",
   "Und wieder aus, wenn jemand heimkommt": "And off again when someone comes home",
   "Verlauf": "History",
@@ -705,23 +705,23 @@ const PANEL_EN = {
   "Wenn alle gewählten Personen weg sind:": "When all selected people are away:",
   "Wenn alle weg sind": "When everyone is away",
   "Wer darf schalten, und mit welchem PIN?": "Who may switch, and with which PIN?",
-  "Wer erfährt was? Gilt für die Wohnung und alle Teilbereiche. Blau heißt: wird benachrichtigt.": "Who gets told what? Applies to the house and all partitions. Blue means: is notified.",
+  "Wer erfährt was? Gilt für das Haus und alle Teilbereiche. Blau heißt: wird benachrichtigt.": "Who gets told what? Applies to the house and all partitions. Blue means: is notified.",
   "Wessen PIN gilt hier?": "Whose PIN is valid here?",
   "WhatsApp-Nachrichten senden": "Send WhatsApp messages",
-  "Wie bei der Wohnung": "Same as the house",
+  "Wie beim Haus": "Same as the house",
   "Wie viel Zeit?": "How much time?",
   "Wirklich löschen?": "Really delete?",
   "Wortlaut von Push, WhatsApp und Ansagen.": "Wording of push, WhatsApp and announcements.",
-  "Zeit, um die Wohnung zu verlassen, und Zeit, um beim Heimkommen auszuschalten.": "Time to leave the house, and time to disarm when coming home.",
+  "Zeit, um das Haus zu verlassen, und Zeit, um beim Heimkommen auszuschalten.": "Time to leave the house, and time to disarm when coming home.",
   "Zeit, um den Teilbereich zu verlassen, und Zeit, um beim Betreten auszuschalten.": "Time to leave the partition, and time to disarm when entering.",
   "Zuletzt {t}: {c}": "Last {t}: {c}",
   "Zum Abbrechen auf Zuhause tippen": "Tap Home to cancel",
   "Zum Ausschalten": "To disarm",
   "Zum Ausschalten (Sekunden)": "To disarm (seconds)",
-  "Zum Beispiel Wassersensoren. Meldet auch, wenn die Wohnung unscharf ist – ohne Sirene.": "For example water sensors. Alerts even when the house is disarmed – without siren.",
+  "Zum Beispiel Wassersensoren. Meldet auch, wenn das Haus unscharf ist – ohne Sirene.": "For example water sensors. Alerts even when the house is disarmed – without siren.",
   "Zum Verlassen (Sekunden)": "To leave (seconds)",
   "Zur Uhrzeit wird nur scharf geschaltet, wenn von den gewählten Personen niemand da ist.": "At the set time it only arms if none of the selected people are there.",
-  "Zusammen mit der Wohnung": "Together with the house",
+  "Zusammen mit dem Haus": "Together with the house",
   "auch: {names}": "also: {names}",
   "1 Licht": "1 light",
   "Kommt jemand heim, wird Unterwegs automatisch ausgeschaltet – auch wenn schon jemand anderes zuhause ist.": "When someone comes home, Away is disarmed automatically – even if someone else is already home.",
@@ -733,13 +733,41 @@ const PANEL_EN = {
   "{a} bei Unterwegs, {b} bei Nacht": "{a} on Away, {b} on Night",
   "{a} zum Verlassen, {b} beim Heimkommen": "{a} to leave, {b} when coming home",
   "{a} zum Verlassen, {b} beim Hereinkommen": "{a} to leave, {b} when entering",
-  "{names}: Bei der Wohnung gibt es hier Zeit zum Ausschalten, in diesem Teilbereich sofort Alarm. Tippe den Sensor oben an, wenn du auch hier Zeit brauchst.": "{names}: The house gives you time to disarm here, this partition triggers the alarm at once. Tap the sensor above if you need time here too.",
+  "{names}: Beim Haus gibt es hier Zeit zum Ausschalten, in diesem Teilbereich sofort Alarm. Tippe den Sensor oben an, wenn du auch hier Zeit brauchst.": "{names}: The house gives you time to disarm here, this partition triggers the alarm at once. Tap the sensor above if you need time here too.",
   "{n} Lichter": "{n} lights",
   "Ändern": "Change",
   "Öffnen": "Open",
+  "Wie heißt dieser Bereich?": "What is this area called?",
+  "Der Name gilt überall: auf dieser Seite, in Meldungen, im Verlauf und in der App.": "The name is used everywhere: on this page, in messages, in the history and in the app.",
+  "Eigener Name": "Own name",
+  "z. B. Büro": "e.g. Office",
 };
+/** Name des Hauptbereichs: house, apartment oder ein eigener Name (aus dem Entwurf, siehe _render). */
+let P_MAIN = "house";
+/** „Haus“ in den eingebauten Texten durch „Wohnung“ oder den eigenen Namen des Hauptbereichs ersetzen. */
+function mainAreaText(s, area, lang) {
+  const n = String(area || "house").replace(/[<>&"'`{}]/g, "").trim() || "house";
+  if (n === "house") return s;
+  if (lang !== "de") {
+    if (n === "apartment") return s.replace(/\bHouse\b/g, "Apartment").replace(/\bhouse\b/g, "apartment");
+    return s.replace(/\b(?:(?:[Tt]he|[Yy]our) )?[Hh]ouse\b/g, () => n);
+  }
+  if (n === "apartment")
+    return s
+      .replace(/\bim Haus\b/g, "in der Wohnung")
+      .replace(/\b([Bb]ei)m Haus\b/g, "$1 der Wohnung")
+      .replace(/\bzum Haus\b/g, "zur Wohnung")
+      .replace(/\bdem Haus\b/g, "der Wohnung")
+      .replace(/\b([Dd])as Haus\b/g, "$1ie Wohnung")
+      .replace(/\bdein Haus\b/g, "deine Wohnung")
+      .replace(/\bHaus\b/g, "Wohnung");
+  return s
+    .replace(/\bim Haus\b/g, () => `in ${n}`)
+    .replace(/\b([Bb]ei|zu)m Haus\b/g, (m, p) => `${p} ${n}`)
+    .replace(/\b(?:(?:[Dd]as|dem|dein) )?Haus\b/g, () => n);
+}
 function PT(de, vars) {
-  let s = P_LANG === "de" ? de : PANEL_EN[de] ?? de;
+  let s = mainAreaText(P_LANG === "de" ? de : PANEL_EN[de] ?? de, P_MAIN, P_LANG);
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
   return s;
 }
@@ -828,7 +856,7 @@ const ZONE_COLORS = ["#a78bfa", "#2dd4bf", "#fb923c", "#f472b6", "#facc15", "#4a
 
 const TABS = [
   { id: "overview", label: "Übersicht", icon: "gauge", err: [] },
-  { id: "house", label: "Wohnung", icon: "home", err: ["away_sensors", "night_sensors", "delayed_sensors", "base", "exit_delay_away", "entry_delay_away", "exit_delay_night", "entry_delay_night", "trigger_time", "siren_duration", "sirens", "alarm_lights", "cameras", "siren_modes", "siren_time_start", "siren_time_end", "persons", "auto_arm", "auto_arm_delay", "night_start", "night_end", "night_rearm_delay", "week_plan", "week_enabled", "vacation_start", "vacation_end", "vacation_cover_open", "vacation_cover_close"] },
+  { id: "house", label: "Haus", icon: "home", err: ["away_sensors", "night_sensors", "delayed_sensors", "base", "exit_delay_away", "entry_delay_away", "exit_delay_night", "entry_delay_night", "trigger_time", "siren_duration", "sirens", "alarm_lights", "cameras", "siren_modes", "siren_time_start", "siren_time_end", "persons", "auto_arm", "auto_arm_delay", "night_start", "night_end", "night_rearm_delay", "week_plan", "week_enabled", "vacation_start", "vacation_end", "vacation_cover_open", "vacation_cover_close"] },
   { id: "zones", label: "Teilbereiche", icon: "lock", err: ["zones"] },
   { id: "messages", label: "Meldungen", icon: "bell", err: ["notify_services", "tts_entity", "media_players", "alexa_devices", "whatsapp_recipients", "household_sensors", "battery_threshold"] },
   { id: "people", label: "Personen", icon: "person", err: ["code", "pins", "code_max_attempts", "code_lockout_minutes", "pin_areas_off"] },
@@ -1025,7 +1053,7 @@ const HELPERS = {
   auto_arm_delay: "Schützt vor kurzen GPS-Aussetzern.",
   code: "Leer lassen für Bedienung ohne PIN.",
   night_rearm_delay: "0 = bleibt unscharf.",
-  night_rearm_manual: "Schaltest du nachts von Hand aus, geht die Wohnung nach derselben Wartezeit wieder auf Nacht – wenn jemand zuhause ist.",
+  night_rearm_manual: "Schaltest du nachts von Hand aus, geht das Haus nach derselben Wartezeit wieder auf Nacht – wenn jemand zuhause ist.",
   siren_modes: "Sonst stiller Alarm – alles außer der Sirene läuft.",
   tts_silent_alarm: "Wenn die Sirene stumm bleibt (z. B. außerhalb des Zeitfensters).",
   siren_time_enabled: "Z. B. 22:00 bis 06:00.",
@@ -1395,6 +1423,7 @@ class SafeHomePanel extends HTMLElement {
   _render() {
     if (!this._data) return;
     const tab = PAGES.includes(this._tab) ? this._tab : "overview";
+    P_MAIN = this._draft?.main_area || "house";
     this._sumFns = {};
     this._lastVis = this._visSig();
     const nav = TABS.map(
@@ -1671,7 +1700,7 @@ class SafeHomePanel extends HTMLElement {
       ${this._lookHtml()}`;
   }
 
-  /** Zustand der Wohnung mit den drei Modi. */
+  /** Zustand des Hauses mit den drei Modi. */
   _stateHtml() {
     const st = this._hass.states[this._data.entity_id];
     const a = st?.attributes || {};
@@ -1682,7 +1711,7 @@ class SafeHomePanel extends HTMLElement {
     const open = [...new Set([...(a.open_sensors || []), ...(a.zones || []).flatMap((z) => z.open_sensors || [])])];
     const next = a.next_event;
     return `<section class="box st-card s-${state}">
-      <div class="st-t"><h1>${PT("Wohnung")}: ${label}</h1><span>${pesc(sub || "")}</span></div>
+      <div class="st-t"><h1>${PT("Haus")}: ${label}</h1><span>${pesc(sub || "")}</span></div>
       <div class="st-m">${[["home", "home", "Zuhause"], ["away", "away", "Unterwegs"], ["night", "night", "Nacht"]]
         .map(([m, ic, l]) => `<button type="button" class="m-${m} ${cur === m ? "on" : ""}" data-mode="${m}" aria-pressed="${cur === m}" ${st ? "" : "disabled"}>${pi(ic)}<span>${PT(l)}</span></button>`)
         .join("")}</div>
@@ -1707,7 +1736,7 @@ class SafeHomePanel extends HTMLElement {
     const m = Array.isArray(z.follow_modes) ? z.follow_modes : ["away", "night"];
     const modes = [m.includes("away") ? PT("Unterwegs") : "", m.includes("night") ? PT("Nacht") : ""].filter(Boolean).join(` ${PT("und")} `);
     const parts = [
-      z.follow_enabled ? (long && modes ? PT("Mit der Wohnung bei {m}", { m: modes }) : PT("Mit der Wohnung")) : "",
+      z.follow_enabled ? (long && modes ? PT("Mit dem Haus bei {m}", { m: modes }) : PT("Mit dem Haus")) : "",
       z.schedule_enabled ? (long ? PT("Von {a} bis {b} Uhr", { a: String(z.arm_time || "22:00").slice(0, 5), b: String(z.disarm_time || "06:00").slice(0, 5) }) : PT("Nach Uhrzeit")) : "",
       z.presence_enabled ? PT("Wenn Personen weg sind") : "",
     ].filter(Boolean);
@@ -1826,6 +1855,19 @@ class SafeHomePanel extends HTMLElement {
       this._secState = {};
       this._render();
     });
+  }
+  _mainAreaName() {
+    const a = this._draft.main_area || "house";
+    const de = P_LANG === "de";
+    return a === "house" ? (de ? "Haus" : "House") : a === "apartment" ? (de ? "Wohnung" : "Apartment") : pesc(a);
+  }
+
+  /** Haus, Wohnung oder ein eigener Name für den Hauptbereich. */
+  _mainAreaHtml() {
+    const a = this._draft.main_area || "house";
+    const own = this._mainOwn || !["house", "apartment"].includes(a);
+    return `${this._chipsHtml("data-marea", [["house", P_LANG === "de" ? "Haus" : "House", !own && a === "house"], ["apartment", P_LANG === "de" ? "Wohnung" : "Apartment", !own && a === "apartment"], ["own", PT("Eigener Name"), own]])}
+      ${own ? `<label class="fb-row"><span>${PT("Eigener Name")}</span><input class="fb" data-mareaname maxlength="30" placeholder="${PT("z. B. Büro")}" value="${["house", "apartment"].includes(a) ? "" : pesc(a)}"></label>` : ""}`;
   }
 
   // -------------------------------------------------------------- Alarmberichte
@@ -2017,7 +2059,7 @@ class SafeHomePanel extends HTMLElement {
     const d = this._draft;
     if (kind === "household") return [{ label: PT("Haushalt"), items: this._hhItems().map((i) => i.entity) }];
     const main = [...new Set([...(d.away_sensors || []), ...(d.night_sensors || [])])];
-    return [{ label: PT("Wohnung"), items: main }, ...this._zones().map((z, i) => ({ label: this._zoneName(z, i), items: z.sensors || [] }))].filter((g) => g.items.length);
+    return [{ label: PT("Haus"), items: main }, ...this._zones().map((z, i) => ({ label: this._zoneName(z, i), items: z.sensors || [] }))].filter((g) => g.items.length);
   }
 
   _drillHtml() {
@@ -2265,7 +2307,7 @@ class SafeHomePanel extends HTMLElement {
     this._set("zones", clone(list));
   }
 
-  // ------------------------------------------------------------- Wohnung
+  // ------------------------------------------------------------- Haus
   /** Zeile für einen Sensor: Name, wo er noch dazugehört, Schalter. Ein Tipp auf den Namen zeigt Art, Namen und Entfernen. */
   _sensorRowHtml(eid, also, controls, area) {
     const open = this._senOpen === eid;
@@ -2277,12 +2319,12 @@ class SafeHomePanel extends HTMLElement {
         <label><span>${PT("Art")}</span>${this._typeSelect(eid)}</label>
         <label><span>${PT("Eigener Name")}</span><input class="fb" data-alias="${pesc(eid)}" maxlength="60" value="${pesc((this._draft.sensor_names || {})[eid] || "")}" placeholder="${pesc(this._rawName(eid))}"></label>
         <small class="muted">${pesc(eid)}${this._area(eid) ? ` · ${pesc(this._area(eid))}` : ""}</small>
-        <button type="button" class="btn ghost sm" data-del="${pesc(eid)}" data-delarea="${area}">${pi("trash")} ${area === "house" ? PT("Aus der Wohnung entfernen") : PT("Aus dem Teilbereich entfernen")}</button>
+        <button type="button" class="btn ghost sm" data-del="${pesc(eid)}" data-delarea="${area}">${pi("trash")} ${area === "house" ? PT("Aus dem Haus entfernen") : PT("Aus dem Teilbereich entfernen")}</button>
       </div>` : ""}</div>`;
   }
 
   _alsoIn(eid, notId) {
-    const l = [notId !== "house" && this._inMain(eid) ? PT("Wohnung") : "", ...this._zones().map((z, i) => (z.id !== notId && (z.sensors || []).includes(eid) ? this._zoneName(z, i) : ""))].filter(Boolean);
+    const l = [notId !== "house" && this._inMain(eid) ? PT("Haus") : "", ...this._zones().map((z, i) => (z.id !== notId && (z.sensors || []).includes(eid) ? this._zoneName(z, i) : ""))].filter(Boolean);
     return l.length ? pesc(PT("auch: {names}", { names: l.join(", ") })) : "";
   }
 
@@ -2331,7 +2373,7 @@ class SafeHomePanel extends HTMLElement {
       ${night || !hide ? `<div class="sub"><div class="formhost" data-form="night"></div>${this._adv("night", `${this._optRow("night_only_when_home")}<div class="formhost" data-form="night_adv"></div>${this._optRow("night_rearm_manual")}`, ["night_rearm_delay"])}</div>` : ""}
       <details class="explain" ${this._explainOpen ? "open" : ""}><summary>${pi("info")}<b>${PT("Was passiert dann genau?")}</b>${pi("chev", "wa-chev")}</summary><div class="rules">${this._rulesHtml()}</div></details>`;
     return `
-      ${this._headHtml(PT("Wohnung"), PT("Hier steht nur, was deine Wohnung betrifft. Garage, Keller und Co. findest du unter Teilbereiche."))}
+      ${this._headHtml(PT("Haus"), PT("Hier steht nur, was dein Haus betrifft. Garage, Keller und Co. findest du unter Teilbereiche."))}
       ${this._section(PT("Welche Sensoren?"), PT("Bei Unterwegs und bei Nacht kannst du verschiedene Sensoren überwachen. Tippe auf einen Namen für mehr."), sens, "", {
         id: "sensors",
         keys: ["away_sensors", "night_sensors", "base"],
@@ -2351,7 +2393,7 @@ class SafeHomePanel extends HTMLElement {
       })}
       ${this._section(
         PT("Wie viel Zeit?"),
-        PT("Zeit, um die Wohnung zu verlassen, und Zeit, um beim Heimkommen auszuschalten."),
+        PT("Zeit, um das Haus zu verlassen, und Zeit, um beim Heimkommen auszuschalten."),
         `${this._delayTableHtml()}<h3 class="sub-h">${pi("door")} ${PT("Durch welche Tür kommst du heim?")}</h3>
          ${ids.length ? this._chipsHtml("data-delayed", ids.map((e) => [e, this._name(e), delayed.includes(e), this._typeIcon(e)])) : ""}
          <p class="muted small-note">${PT("Nur bei diesen Sensoren läuft die Zeit zum Ausschalten. Alle anderen lösen sofort Alarm aus.")}</p>`,
@@ -2369,7 +2411,7 @@ class SafeHomePanel extends HTMLElement {
       })}
       ${this._section(
         PT("Urlaub"),
-        PT("Es sieht aus, als wäre jemand da: Lichter gehen zufällig an und aus, Rollläden fahren zu festen Zeiten – solange die Wohnung scharf ist."),
+        PT("Es sieht aus, als wäre jemand da: Lichter gehen zufällig an und aus, Rollläden fahren zu festen Zeiten – solange das Haus scharf ist."),
         `${this._modSwitchHtml("vacation")}<div class="formhost" data-form="vacation"></div>${
           this._data?.vacation?.active ? `<div class="allgood">${pi("palm")} ${PT("Läuft gerade – {n} Licht(er) von Safe Home eingeschaltet.", { n: (this._data.vacation.lights_on || []).length })}</div>` : ""
         }`,
@@ -2384,6 +2426,11 @@ class SafeHomePanel extends HTMLElement {
           },
         }
       )}
+      ${this._section(PT("Wie heißt dieser Bereich?"), PT("Der Name gilt überall: auf dieser Seite, in Meldungen, im Verlauf und in der App."), this._mainAreaHtml(), "", {
+        id: "name",
+        keys: ["main_area"],
+        sum: () => this._mainAreaName(),
+      })}
       ${this._section(
         PT("Feinheiten"),
         PT("Brauchst du selten."),
@@ -2440,16 +2487,16 @@ class SafeHomePanel extends HTMLElement {
     const cur = () => this._zones().find((x) => x.id === z.id) || z;
     const check = (key, l, s) => `<button type="button" class="ck ${z[key] ? "on" : ""}" role="checkbox" aria-checked="${!!z[key]}" data-zsw="${key}"><i>${z[key] ? pi("tick") : ""}</i><span><b>${l}</b><small>${s}</small></span></button>`;
     const when = `<p class="box-desc">${PT("Du kannst mehrere auswählen. Ist nichts gewählt, schaltest du nur von Hand.")}</p>
-      ${check("follow_enabled", PT("Zusammen mit der Wohnung"), PT("Geht automatisch mit an und aus"))}
-      ${z.follow_enabled ? `<div class="sub"><small>${PT("Geht mit, wenn die Wohnung steht auf:")}</small>${this._chipsHtml("data-zfollow", [["away", PT("Unterwegs"), fm.includes("away"), "away"], ["night", PT("Nacht"), fm.includes("night"), "night"]])}</div>` : ""}
+      ${check("follow_enabled", PT("Zusammen mit dem Haus"), PT("Geht automatisch mit an und aus"))}
+      ${z.follow_enabled ? `<div class="sub"><small>${PT("Geht mit, wenn das Haus steht auf:")}</small>${this._chipsHtml("data-zfollow", [["away", PT("Unterwegs"), fm.includes("away"), "away"], ["night", PT("Nacht"), fm.includes("night"), "night"]])}</div>` : ""}
       ${check("schedule_enabled", PT("Nach Uhrzeit"), PT("An festen Tagen und Zeiten"))}
       ${z.schedule_enabled ? `<div class="sub"><div class="area-grid"><label>${PT("Scharf ab")}<input class="fb" type="time" data-zf="arm_time" value="${hhmm(z.arm_time, "22:00")}"></label><label>${PT("Unscharf ab")}<input class="fb" type="time" data-zf="disarm_time" value="${hhmm(z.disarm_time, "06:00")}"></label></div>
         ${this._chipsHtml("data-zday", ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((l, k) => [k, PT(l), zdays.includes(k)]))}</div>` : ""}
       ${check("presence_enabled", PT("Wenn Personen weg sind"), PT("Und wieder aus, wenn jemand heimkommt"))}
       ${z.presence_enabled ? `<div class="sub"><small>${PT("Wenn alle gewählten Personen weg sind:")}</small>${persons.length ? this._chipsHtml("data-zperson", persons.map((p) => [p, this._name(p), (z.persons || []).includes(p), "person"])) : `<span class="muted">${PT("Keine Personen in Home Assistant gefunden.")}</span>`}</div>` : ""}
       ${z.schedule_enabled && z.presence_enabled ? this._noteHtml(PT("Zur Uhrzeit wird nur scharf geschaltet, wenn von den gewählten Personen niemand da ist.")) : ""}
-      ${z.schedule_enabled && z.follow_enabled ? this._noteHtml(PT("Endet die Uhrzeit, bleibt der Teilbereich scharf, solange die Wohnung noch scharf ist – und umgekehrt.")) : ""}`;
-    // Tür ist in der Wohnung verzögert, hier aber sofort scharf: beim Heimkommen gäbe es ohne Vorwarnung Alarm
+      ${z.schedule_enabled && z.follow_enabled ? this._noteHtml(PT("Endet die Uhrzeit, bleibt der Teilbereich scharf, solange das Haus noch scharf ist – und umgekehrt.")) : ""}`;
+    // Tür ist im Haus verzögert, hier aber sofort scharf: beim Heimkommen gäbe es ohne Vorwarnung Alarm
     const clash = sens.filter((e) => (this._draft.delayed_sensors || []).includes(e) && !del.includes(e));
     const pinOn = this._draft.pins_enabled !== false;
     const offList = this._draft.pin_areas_off || [];
@@ -2458,7 +2505,7 @@ class SafeHomePanel extends HTMLElement {
       <div class="zh">${fresh ? `<input class="fb zname" data-zf="name" maxlength="40" value="${pesc(z.name || "")}" placeholder="${PT("Name, z. B. Garage")}" aria-label="${PT("Name")}">` : `<h1>${pesc(name)}</h1>`}<span class="zb-host">${this._zoneBtnHtml(z)}</span></div>
       ${this._errors.zones ? this._noteHtml(pesc(this._errors.zones), "warn") : ""}
       ${sec(
-        "sensors", PT("Welche Sensoren?"), PT("Ein Sensor darf auch zur Wohnung und zu mehreren Teilbereichen gehören."),
+        "sensors", PT("Welche Sensoren?"), PT("Ein Sensor darf auch zum Haus und zu mehreren Teilbereichen gehören."),
         `${this._addSensorHtml([])}${all.length ? all.map((e) => this._sensorRowHtml(e, this._alsoIn(e, z.id), this._swHtml(`data-zsens="${pesc(e)}"`, sens.includes(e), this._name(e)), "zone")).join("") : `<div class="emptybox">${pi("door")}<p>${PT("Noch keine Sensoren. Füge oben einen Sensor hinzu.")}</p></div>`}`,
         () => this._namesSum(cur().sensors || [], PT("Noch keiner gewählt"))
       )}
@@ -2468,10 +2515,10 @@ class SafeHomePanel extends HTMLElement {
         `<div class="area-grid"><label>${PT("Zum Verlassen (Sekunden)")}<input class="fb" type="number" inputmode="numeric" min="0" max="3600" data-zf="exit_delay" value="${pesc(z.exit_delay ?? 30)}"></label><label>${PT("Zum Ausschalten (Sekunden)")}<input class="fb" type="number" inputmode="numeric" min="0" max="3600" data-zf="entry_delay" value="${pesc(z.entry_delay ?? 15)}"></label></div>
          ${sens.length ? `<h3 class="sub-h">${pi("door")} ${PT("Durch welche Tür kommst du herein?")}</h3>${this._chipsHtml("data-zdelay2", sens.map((e) => [e, this._name(e), del.includes(e), this._typeIcon(e)]))}
          <p class="muted small-note">${PT("Nur bei diesen Sensoren läuft die Zeit zum Ausschalten. Alle anderen lösen sofort Alarm aus.")}</p>` : ""}
-         ${clash.length ? this._noteHtml(PT("{names}: Bei der Wohnung gibt es hier Zeit zum Ausschalten, in diesem Teilbereich sofort Alarm. Tippe den Sensor oben an, wenn du auch hier Zeit brauchst.", { names: clash.map((e) => pesc(this._name(e))).join(", ") }), "warn") : ""}`,
+         ${clash.length ? this._noteHtml(PT("{names}: Beim Haus gibt es hier Zeit zum Ausschalten, in diesem Teilbereich sofort Alarm. Tippe den Sensor oben an, wenn du auch hier Zeit brauchst.", { names: clash.map((e) => pesc(this._name(e))).join(", ") }), "warn") : ""}`,
         () => PT("{a} zum Verlassen, {b} beim Hereinkommen", { a: `${Number(cur().exit_delay ?? 30)} s`, b: `${Number(cur().entry_delay ?? 15)} s` })
       )}
-      ${sec("alarm", PT("Was passiert bei Alarm?"), "", this._zoneSirenHtml(z), () => ({ own: PT("Eigene Sirene, Meldungen"), off: PT("Keine Sirene, nur Meldungen") })[cur().siren_mode] || PT("Wie bei der Wohnung"))}
+      ${sec("alarm", PT("Was passiert bei Alarm?"), "", this._zoneSirenHtml(z), () => ({ own: PT("Eigene Sirene, Meldungen"), off: PT("Keine Sirene, nur Meldungen") })[cur().siren_mode] || PT("Wie beim Haus"))}
       ${sec(
         "pin", PT("PIN nötig?"), "",
         pinOn
@@ -2502,8 +2549,8 @@ class SafeHomePanel extends HTMLElement {
     const mode = ["own", "off"].includes(z.siren_mode) ? z.siren_mode : "shared";
     const sel = z.sirens || [];
     const cands = [...new Set([...Object.keys(this._hass.states).filter((e) => e.startsWith("siren.")), ...(this._draft.sirens || []), ...sel])];
-    const note = { shared: "Es ertönen dieselben Sirenen wie bei der Wohnung.", own: "Nur die hier gewählten Sirenen ertönen.", off: "Alarm ohne Sirene – Nachrichten kommen trotzdem." }[mode];
-    return `<b>${PT("Sirene")}</b>${this._chipsHtml("data-zsmode", [["shared", PT("Wie bei der Wohnung"), mode === "shared"], ["own", PT("Eigene Sirene"), mode === "own"], ["off", PT("Keine Sirene"), mode === "off"]])}
+    const note = { shared: "Es ertönen dieselben Sirenen wie beim Haus.", own: "Nur die hier gewählten Sirenen ertönen.", off: "Alarm ohne Sirene – Nachrichten kommen trotzdem." }[mode];
+    return `<b>${PT("Sirene")}</b>${this._chipsHtml("data-zsmode", [["shared", PT("Wie beim Haus"), mode === "shared"], ["own", PT("Eigene Sirene"), mode === "own"], ["off", PT("Keine Sirene"), mode === "off"]])}
       <p class="muted small-note">${PT(note)}</p>
       ${mode === "own" ? `<div class="sub">${cands.length ? this._chipsHtml("data-zsiren", cands.map((e) => [e, this._name(e), sel.includes(e), "speaker"])) : `<span class="muted">${PT("Noch keine Sirene in Home Assistant gefunden – Entität unten eintragen.")}</span>`}
         <input class="fb zs-add" list="zs-ents" placeholder="${PT("Weitere Entität, z. B. switch.aussensirene")}">
@@ -2582,10 +2629,10 @@ class SafeHomePanel extends HTMLElement {
       const list = clone(this._zones());
       const [gone] = list.splice(list.findIndex((z) => z.id === this._zoneId), 1);
       this._setZones(list);
-      // Sensoren ohne weiteren Bereich gehören wieder zur Wohnung
+      // Sensoren ohne weiteren Bereich gehören wieder zum Haus
       const orphans = (gone?.sensors || []).filter((e) => !this._inMain(e) && !list.some((z) => (z.sensors || []).includes(e)));
       for (const e of orphans) this._toMain(e, (gone.delayed_sensors || []).includes(e));
-      if (orphans.length) this._showToast(PT("Teilbereich gelöscht – seine Sensoren gehören jetzt zur Wohnung"), "ok");
+      if (orphans.length) this._showToast(PT("Teilbereich gelöscht – seine Sensoren gehören jetzt zum Haus"), "ok");
       this._goto("zones");
     });
   }
@@ -2912,7 +2959,7 @@ class SafeHomePanel extends HTMLElement {
     const main = ["alarm", "entry", "state", "household"];
     const cols = this._nmColumns();
     return `
-      ${this._headHtml(PT("Meldungen"), PT("Wer erfährt was? Gilt für die Wohnung und alle Teilbereiche. Blau heißt: wird benachrichtigt."))}
+      ${this._headHtml(PT("Meldungen"), PT("Wer erfährt was? Gilt für das Haus und alle Teilbereiche. Blau heißt: wird benachrichtigt."))}
       ${phones ? "" : phonesSec}
       ${cols.length ? `<section class="box evs"><div class="nm-host" data-ev="main">${this._eventsHtml(main)}</div></section>
       ${this._section(PT("Weitere Meldungen"), "", `<div class="nm-host" data-ev="more">${this._eventsHtml(NOTIFY_ROWS.map((r) => r[0]).filter((e) => !main.includes(e)))}</div>`, "", { id: "more", sum: () => PT("Entwarnung, Batterie, falscher PIN und mehr") })}` : ""}
@@ -2939,7 +2986,7 @@ class SafeHomePanel extends HTMLElement {
           },
         }
       )}
-      ${this._section(PT("Wasser und Haushalt"), PT("Zum Beispiel Wassersensoren. Meldet auch, wenn die Wohnung unscharf ist – ohne Sirene."), this._householdBody(), "", {
+      ${this._section(PT("Wasser und Haushalt"), PT("Zum Beispiel Wassersensoren. Meldet auch, wenn das Haus unscharf ist – ohne Sirene."), this._householdBody(), "", {
         id: "household",
         keys: ["household_sensors"],
         sum: () => {
@@ -3479,7 +3526,7 @@ class SafeHomePanel extends HTMLElement {
     return `${this._headHtml(PT("Personen"), PT("Wer darf schalten, und mit welchem PIN?"))}
       ${on ? `<section class="box"><div class="pin-host">${this._pinsHtml()}</div></section>` : this._noteHtml(PT("PINs sind ausgeschaltet – jeder mit Zugriff aufs Dashboard kann schalten."), "warn")}
       ${this._section(
-        PT("PIN für die Wohnung"), PT("Ob ein Teilbereich einen PIN braucht, stellst du beim Teilbereich ein."),
+        PT("PIN für das Haus"), PT("Ob ein Teilbereich einen PIN braucht, stellst du beim Teilbereich ein."),
         `${this._rowHtml(PT("PINs verwenden"), PT("Hauptschalter für alle PINs"), this._swHtml("data-pins-on", on, PT("PINs verwenden")))}
          ${on ? `${this._rowHtml(PT("PIN zum Ausschalten"), "", this._swHtml('data-parea="main"', !offMain(), PT("PIN zum Ausschalten")))}${this._optRow("code_arm_required")}` : ""}`,
         "",
@@ -3504,9 +3551,9 @@ class SafeHomePanel extends HTMLElement {
       }) : ""}`;
   }
 
-  /** Alle Bereiche: Wohnung + Teilbereiche → [[id, Name]] */
+  /** Alle Bereiche: Haus + Teilbereiche → [[id, Name]] */
   _pinAreas() {
-    return [["main", PT("Wohnung")], ...this._zones().map((z, i) => [z.id, this._zoneName(z, i)])];
+    return [["main", PT("Haus")], ...this._zones().map((z, i) => [z.id, this._zoneName(z, i)])];
   }
 
   /** PIN für einen Bereich gelten lassen oder nicht – mindestens ein Bereich bleibt. */
@@ -4202,6 +4249,22 @@ class SafeHomePanel extends HTMLElement {
       this._bindWeek();
       root.querySelector("details.explain")?.addEventListener("toggle", (e) => (this._explainOpen = e.target.open));
       root.querySelector("[data-mainname]")?.addEventListener("input", (e) => this._set("name", e.target.value));
+      root.querySelectorAll("[data-marea]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const v = b.dataset.marea;
+          this._mainOwn = v === "own";
+          if (v !== "own") this._set("main_area", v);
+          this._render();
+          if (v === "own") this.shadowRoot.querySelector("[data-mareaname]")?.focus();
+        })
+      );
+      root.querySelector("[data-mareaname]")?.addEventListener("change", (e) => {
+        const n = e.target.value.replace(/[<>&"'`{}]/g, "").trim();
+        const l = n.toLowerCase();
+        this._set("main_area", !n || l === "haus" || l === "house" ? "house" : l === "wohnung" || l === "apartment" ? "apartment" : n);
+        this._mainOwn = false;
+        this._render();
+      });
       root.querySelectorAll("[data-delay]").forEach((inp) =>
         inp.addEventListener("input", () => {
           this._set(inp.dataset.delay, inp.value === "" ? 0 : Math.max(0, Math.min(3600, Math.round(Number(inp.value) || 0))));
@@ -5100,6 +5163,7 @@ select.fb option,select.fb optgroup{background-color:var(--sh-bg2); color:#fff}
 .body,.body.narrow{display:flex; flex-direction:column; gap:18px; max-width:792px; padding:16px 16px 130px}
 .tabs,.narrow .tabs{position:static; align-self:stretch; display:flex; flex-direction:row; gap:2px; margin:0; padding:6px; overflow:visible; border-radius:18px; background:rgba(4,14,42,.6); border:0; backdrop-filter:none; -webkit-backdrop-filter:none}
 .tab,.narrow .tab{flex:1 1 auto; flex-direction:column; justify-content:center; gap:4px; min-height:58px; padding:6px 4px; border-radius:13px; font-size:clamp(.7rem,3.1vw,.92rem); color:#c3d2f5; text-align:center}
+.tab span{max-width:9.5em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .tab .ic{width:22px; height:22px}
 .tab.active,.narrow .tab.active{background:var(--sh-accent); color:#fff; box-shadow:none}
 .tab:focus-visible,.box-tg:focus-visible,.sen-n:focus-visible,.zi-o:focus-visible,.zb:focus-visible,.ck:focus-visible,.cp:focus-visible,.st-m button:focus-visible,.back:focus-visible,.zadd2:focus-visible{outline:3px solid #9dc0ff; outline-offset:2px}

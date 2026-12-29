@@ -6,7 +6,7 @@ import re
 from typing import Any
 
 from . import routing, whatsapp as wa
-from .i18n import is_german, tr
+from .i18n import clean_main_area, is_german, tr
 from .templates import clean_names, clean_templates
 from .const import (
     CONF_AWAY_SENSORS,
@@ -73,6 +73,10 @@ def sanitize_options(raw: dict[str, Any], hass: Any = None) -> tuple[dict[str, A
 
         if key == "sensor_names":
             out[key] = clean_names(value)
+            continue
+
+        if key == "main_area":
+            out[key] = clean_main_area(value)
             continue
 
         if key == "ui_theme":
@@ -450,7 +454,7 @@ def _clean_zones(value: Any, out: dict[str, Any], errors: dict[str, str], hass: 
         if zone["siren_mode"] == "own" and not zone["sirens"]:
             errors[CONF_ZONES] = tr(hass, "{name}: bitte eigene Sirenen auswählen", name=name)
         if zone["follow_enabled"] and not zone["follow_modes"]:
-            errors[CONF_ZONES] = tr(hass, "{name}: Unterwegs oder Nacht auswählen, damit der Teilbereich mit der Wohnung mitgeht", name=name)
+            errors[CONF_ZONES] = tr(hass, "{name}: Unterwegs oder Nacht auswählen, damit der Teilbereich mit dem Haus mitgeht", out.get("main_area"), name=name)
         if zone["schedule_enabled"] and not days:
             errors[CONF_ZONES] = tr(hass, "{name}: mindestens einen Wochentag wählen", name=name)
         if zone["presence_enabled"] and not zone["persons"]:

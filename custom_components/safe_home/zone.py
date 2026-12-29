@@ -1,7 +1,7 @@
 """Teilbereiche (z. B. Garage, Nebengebäude) – beliebig viele je Safe-Home-Instanz.
 
 Ein Teilbereich kennt nur „Scharf“ und „Unscharf“, hat eigene Sensoren, eigene Ein- und
-Ausgangsverzögerung und wird von Hand, zusammen mit der Wohnung, nach Zeitplan (Kernzeiten mit
+Ausgangsverzögerung und wird von Hand, zusammen mit dem Haus, nach Zeitplan (Kernzeiten mit
 Wochentagen) oder nach Anwesenheit eigener Personen geschaltet – beliebig kombinierbar. Ein Sensor darf zusätzlich zum Hauptbereich und zu weiteren Teilbereichen
 gehören – er löst nur in den Bereichen aus, die gerade scharf sind. Alarme laufen über die gemeinsamen Ausgänge der Alarmanlage
 (Sirene, Push, WhatsApp, Licht) und nennen immer den Namen des Teilbereichs.
@@ -48,8 +48,8 @@ ZONE_DEFAULTS: dict[str, Any] = {
     "delayed_sensors": [],
     "exit_delay": 30,
     "entry_delay": 15,
-    "follow_enabled": False,  # zusammen mit der Wohnung (Hauptbereich) scharf und unscharf
-    "follow_modes": ["away", "night"],  # bei welchen Modi der Wohnung
+    "follow_enabled": False,  # zusammen mit dem Haus (Hauptbereich) scharf und unscharf
+    "follow_modes": ["away", "night"],  # bei welchen Modi des Hauses
     "schedule_enabled": False,
     "arm_time": "22:00:00",
     "disarm_time": "06:00:00",
@@ -110,14 +110,14 @@ class SafeHomeZone:
 
     @property
     def follow_modes(self) -> list[str]:
-        """Modi der Wohnung, bei denen dieser Teilbereich mitgeht (leer = geht nicht mit)."""
+        """Modi des Hauses, bei denen dieser Teilbereich mitgeht (leer = geht nicht mit)."""
         if not self.cfg.get("follow_enabled"):
             return []
         return [m for m in ("away", "night") if m in (self.cfg.get("follow_modes") or [])]
 
     @property
     def held_by_house(self) -> bool:
-        """Die Wohnung steht gerade in einem Modus, bei dem dieser Teilbereich scharf sein soll."""
+        """Das Haus steht gerade in einem Modus, bei dem dieser Teilbereich scharf sein soll."""
         return self.ctrl.active_mode in self.follow_modes
 
     @property
@@ -271,11 +271,11 @@ class SafeHomeZone:
 
     # ------------------------------------------------------------------ Schalten
     async def async_follow_house(self, mode: str | None, previous: str | None, delay: int = 0, skip_delay: bool = False) -> None:
-        """Die Wohnung wurde geschaltet (mode None = Zuhause) – „zusammen mit der Wohnung“ mitgehen."""
+        """Das Haus wurde geschaltet (mode None = Zuhause) – „zusammen mit dem Haus“ mitgehen."""
         modes = self.follow_modes
         if not modes:
             return
-        source = self.t("zusammen mit der Wohnung")
+        source = self.t("zusammen mit dem Haus")
         if mode in modes:
             if self.state == S.DISARMED:
                 wait = max(int(self.cfg["exit_delay"] or 0), int(delay or 0))
@@ -542,7 +542,7 @@ class SafeHomeZone:
         if after == 0 and before > 0 and self.state == S.DISARMED:
             delay = int(self.ctrl.opt("auto_arm_delay") or 0)
             self._cancel_auto_arm()
-            self._log("info", self.t("Alle haben die Wohnung verlassen (zuletzt {name})", name=name))
+            self._log("info", self.t("Alle haben das Haus verlassen (zuletzt {name})", name=name))
             if delay > 0:
                 self._timer_auto_arm = async_call_later(self.hass, delay, self._auto_arm_elapsed)
             else:
@@ -576,7 +576,7 @@ class SafeHomeZone:
         if self.state in (S.ARMED_AWAY, S.ARMING):
             if self.held_by_house:
                 self.armed_by = "follow"
-                self._log("info", self.t("Zeitplan zu Ende – bleibt scharf, solange die Wohnung scharf ist"))
+                self._log("info", self.t("Zeitplan zu Ende – bleibt scharf, solange das Haus scharf ist"))
                 self._update()
                 return
             self.hass.async_create_task(self.async_disarm(self.t("Zeitplan")))

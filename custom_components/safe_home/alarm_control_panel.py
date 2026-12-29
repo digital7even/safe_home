@@ -132,6 +132,7 @@ class SafeHomeAlarmPanel(SafeHomeEntity, AlarmControlPanelEntity):
                 "end": c.siren_window()[1].strftime("%H:%M"),
             },
             "silence_code_required": c.silence_code_required,
+            "main_area": c.opt("main_area") or "house",
             "ui_theme": c.opt("ui_theme") or "safe_home",
             "sensor_names": c.sensor_names(),
             "entity_names": c.entity_names(),

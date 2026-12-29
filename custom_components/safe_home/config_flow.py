@@ -45,6 +45,7 @@ from .const import (
     CONF_ENTRY_DELAY_NIGHT,
     CONF_EXIT_DELAY_AWAY,
     CONF_EXIT_DELAY_NIGHT,
+    CONF_MAIN_AREA,
     CONF_MEDIA_PLAYERS,
     CONF_NIGHT_AUTO,
     CONF_NIGHT_END,
@@ -69,6 +70,7 @@ from .const import (
     OPEN_POLICY_BLOCK,
     OPEN_POLICY_BYPASS,
 )
+from .i18n import clean_main_area
 
 AUTO_KEY = "auto_mode_initial"  # Startwert des Schalters „Anwesenheits-Automatik“
 
@@ -112,7 +114,17 @@ def _notify_options(hass: HomeAssistant, current: list[str]) -> list[str]:
 def schema_sensors(values: dict[str, Any], with_name: bool = False) -> vol.Schema:
     """Frage 1: Welche Sensoren?"""
     sensor_sel = _entities("binary_sensor")
-    name = {vol.Required(CONF_NAME, default=values.get(CONF_NAME, NAME)): TextSelector()} if with_name else {}
+    name = {}
+    if with_name:
+        name = {
+            vol.Required(CONF_NAME, default=values.get(CONF_NAME, NAME)): TextSelector(),
+            # Haus, Wohnung oder ein eigener Name – später auf der Safe-Home-Seite änderbar
+            vol.Required(CONF_MAIN_AREA, default=_def(values, CONF_MAIN_AREA)): SelectSelector(
+                SelectSelectorConfig(
+                    options=["house", "apartment"], custom_value=True, mode=SelectSelectorMode.DROPDOWN, translation_key="main_area"
+                )
+            ),
+        }
     return vol.Schema(
         {
             **name,
@@ -238,6 +250,7 @@ class SafeHomeConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             data = _clean(user_input, _keys(schema))
             self._title = (data.pop(CONF_NAME, None) or NAME).strip() or NAME
+            data[CONF_MAIN_AREA] = clean_main_area(data.get(CONF_MAIN_AREA))
             data, errors = _sensors(data)
             if not errors:
                 self._data.update(data)

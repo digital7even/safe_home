@@ -7,7 +7,7 @@ from typing import Final
 DOMAIN: Final = "safe_home"
 NAME: Final = "Safe Home"
 MANUFACTURER: Final = "Digital7even"
-VERSION: Final = "1.31.0"
+VERSION: Final = "1.32.0"
 
 # Frontend
 FRONTEND_URL_BASE: Final = "/safe_home_static"
@@ -81,6 +81,8 @@ CONF_HH_RESOLVED: Final = "household_resolved"  # Entwarnung, wenn der Zustand e
 
 # Teilbereiche (beliebig viele, z. B. Garage) – nur Scharf/Unscharf, eigene Sensoren und Zeiten
 CONF_ZONES: Final = "zones"
+# Name des Hauptbereichs: "house" = Haus, "apartment" = Wohnung, sonst ein eigener Name
+CONF_MAIN_AREA: Final = "main_area"
 CONF_UI_THEME: Final = "ui_theme"  # "safe_home" = eigenes Design, "ha" = Home-Assistant-Design (Beta)
 CONF_PINS_ENABLED: Final = "pins_enabled"  # PIN-Funktion insgesamt an/aus
 CONF_CUSTOM_TEMPLATES: Final = "custom_templates"  # „Eigene Vorlagen festlegen“ – eigene Texte und Sensornamen aktiv
@@ -206,6 +208,7 @@ DEFAULTS: Final[dict] = {
     CONF_NIGHT_ONLY_HOME: True,
     CONF_NIGHT_REARM_DELAY: 10,
     CONF_NIGHT_REARM_MANUAL: False,
+    CONF_MAIN_AREA: "house",
 }
 
 # Modi (interne Namen)

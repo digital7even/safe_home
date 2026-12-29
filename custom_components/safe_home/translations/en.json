@@ -7,6 +7,7 @@
         "description": "Welcome to Safe Home – your alarm system for Home Assistant. Five short questions; everything else can be set later on the Safe Home page in the sidebar.",
         "data": {
           "name": "Name of the alarm system",
+          "main_area": "What should your main area be called? (you can also type your own name)",
           "away_sensors": "Which doors, windows and motion sensors should be monitored?",
           "night_sensors": "Which of them also at night? (empty = all)",
           "delayed_sensors": "Which door do you come home through? (entry delay)"
@@ -117,6 +118,12 @@
       "options": {
         "bypass": "Bypass and notify",
         "block": "Block arming and notify"
+      }
+    },
+    "main_area": {
+      "options": {
+        "house": "House",
+        "apartment": "Apartment"
       }
     }
   },

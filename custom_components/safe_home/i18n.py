@@ -6,12 +6,14 @@ Deutsch wird die englische Fassung verwendet. Platzhalter: {name}.
 
 from __future__ import annotations
 
+import re
+
 from homeassistant.core import HomeAssistant
 
 EN: dict[str, str] = {
     "PIN von {name} gilt nicht für {area}": "PIN of {name} is not valid for {area}",
     "{name}: mindestens einen Bereich auswählen": "{name}: select at least one area",
-    "Wohnung": "House",
+    "Haus": "House",
     "Batterie schwach: {name} ({level} %)": "Battery low: {name} ({level} %)",
     "Batterie schwach: {name}": "Battery low: {name}",
     "🔋 Batterie schwach": "🔋 Battery low",
@@ -124,7 +126,7 @@ EN: dict[str, str] = {
     "{name} geschlossen – wird wieder überwacht": "{name} closed – monitored again",
     "{name} ausgelöst": "{name} triggered",
     "Eingangsverzögerung {delay} s: {name}": "Entry delay {delay} s: {name}",
-    "Alle haben die Wohnung verlassen (zuletzt {name})": "Everyone has left the house (last: {name})",
+    "Alle haben das Haus verlassen (zuletzt {name})": "Everyone has left the house (last: {name})",
     "Automatisches Scharfschalten in {delay} s": "Arming automatically in {delay} s",
     # Benachrichtigungen
     "⚠️ Scharfschalten blockiert": "⚠️ Arming blocked",
@@ -196,12 +198,12 @@ EN: dict[str, str] = {
     "Alarmzeit abgelaufen – wieder scharf": "Alarm time expired – armed again",
     "📡 {zone}: Sensor nicht erreichbar": "📡 {zone}: sensor unavailable",
     "{name} meldet sich nicht mehr, während {zone} scharf ist.": "{name} is no longer responding while {zone} is armed.",
-    "zusammen mit der Wohnung": "together with the house",
-    "Zeitplan zu Ende – bleibt scharf, solange die Wohnung scharf ist": "Schedule over – stays armed as long as the house is armed",
+    "zusammen mit dem Haus": "together with the house",
+    "Zeitplan zu Ende – bleibt scharf, solange das Haus scharf ist": "Schedule over – stays armed as long as the house is armed",
     "Nach Neustart: Ausgangsverzögerung läuft weiter": "After restart: exit delay continues",
     "Nach Neustart: Eingangsverzögerung beginnt von vorn": "After restart: entry delay starts over",
     "Nach Neustart: Alarm läuft weiter": "After restart: alarm continues",
-    "{name}: Unterwegs oder Nacht auswählen, damit der Teilbereich mit der Wohnung mitgeht": "{name}: select Away or Night so that the partition follows the house",
+    "{name}: Unterwegs oder Nacht auswählen, damit der Teilbereich mit dem Haus mitgeht": "{name}: select Away or Night so that the partition follows the house",
     "Zeitplan: jemand ist da – bleibt unscharf": "Schedule: someone is there – stays disarmed",
     "Zeitplan": "Schedule",
     "Alarm im Bereich {zone}! {cause}.": "Alarm in area {zone}! {cause}.",
@@ -318,9 +320,51 @@ def is_german(hass: HomeAssistant | None) -> bool:
     return lang.startswith("de")
 
 
-def tr(hass: HomeAssistant | None, de: str, **kwargs) -> str:
+def clean_main_area(value) -> str:
+    """Name des Hauptbereichs: „house“, „apartment“ oder ein eigener Name (ohne Sonderzeichen)."""
+    name = re.sub(r"\s+", " ", re.sub(r"[<>&\"'`{}]", "", value)).strip()[:30].strip() if isinstance(value, str) else ""
+    if name.lower() in ("", "house", "haus"):
+        return "house"
+    return "apartment" if name.lower() in ("apartment", "wohnung") else name
+
+
+def main_area_text(text: str, area: str | None, german: bool) -> str:
+    """Die eingebauten Texte sprechen vom „Haus“ – hier wird daraus „Wohnung“ oder der eigene Name."""
+    area = clean_main_area(area)
+    if area == "house":
+        return text
+    if not german:
+        if area == "apartment":
+            return re.sub(r"\bhouse\b", "apartment", re.sub(r"\bHouse\b", "Apartment", text))
+        return re.sub(r"\b(?:(?:[Tt]he|[Yy]our) )?[Hh]ouse\b", lambda _: area, text)
+    if area == "apartment":
+        for a, b in _APARTMENT:
+            text = re.sub(rf"\b{a}\b", b, text)
+        return text
+    text = re.sub(r"\bim Haus\b", lambda _: f"in {area}", text)
+    text = re.sub(r"\b([Bb]ei|zu)m Haus\b", lambda m: f"{m[1]} {area}", text)
+    return re.sub(r"\b(?:(?:[Dd]as|dem|dein) )?Haus\b", lambda _: area, text)
+
+
+_APARTMENT = (
+    ("im Haus", "in der Wohnung"),
+    ("beim Haus", "bei der Wohnung"),
+    ("Beim Haus", "Bei der Wohnung"),
+    ("zum Haus", "zur Wohnung"),
+    ("dem Haus", "der Wohnung"),
+    ("das Haus", "die Wohnung"),
+    ("Das Haus", "Die Wohnung"),
+    ("dein Haus", "deine Wohnung"),
+    ("Haus", "Wohnung"),
+)
+
+
+def tr(hass: HomeAssistant | None, de: str, main_area: str | None = None, **kwargs) -> str:
     """Text in der Systemsprache (Deutsch, sonst Englisch)."""
     text = de if is_german(hass) else EN.get(de, de)
+    if main_area:
+        # vor dem Einsetzen der Werte – Namen von Teilbereichen oder Personen bleiben unverändert
+        text = main_area_text(text, main_area, is_german(hass))
     if kwargs:
         try:
             return text.format(**kwargs)

@@ -3,7 +3,7 @@
  * Mit ❤️ entwickelt in Deutschland von Digital7even
  * https://github.com/digital7even
  */
-const SH_VERSION = "1.31.0";
+const SH_VERSION = "1.32.0";
 // Build-Kennung aus der Lade-URL (zeigt, ob die aktuelle Datei wirklich geladen wurde)
 const SH_BUILD = (() => {
   try {
@@ -117,7 +117,7 @@ const SH_EN = {
   "Pausiert (Wochenplan)": "Paused (weekly schedule)",
   "{n} von {m} zuhause": "{n} of {m} home",
   "Protokoll": "Log",
-  "mit der Wohnung": "with the house",
+  "mit dem Haus": "with the house",
   "Noch keine Ereignisse": "No events yet",
   // Alarm & PIN
   "Sirene stumm": "Silence siren",
@@ -311,6 +311,28 @@ const SH_EN = {
   "Für Wandtablets: überdeckt auch andere Karten, Kopfzeile und Seitenleiste. Gilt auf jedem Gerät, das dieses Dashboard zeigt.": "For wall tablets: also covers other cards, header and sidebar. Applies on every device showing this dashboard.",
   "sofort": "immediately",
 };
+/** „Haus“ in den eingebauten Texten durch „Wohnung“ oder den eigenen Namen des Hauptbereichs ersetzen. */
+function shMainArea(s, area, lang) {
+  const n = String(area || "house").replace(/[<>&"'`{}]/g, "").trim() || "house";
+  if (n === "house") return s;
+  if (lang !== "de") {
+    if (n === "apartment") return s.replace(/\bHouse\b/g, "Apartment").replace(/\bhouse\b/g, "apartment");
+    return s.replace(/\b(?:(?:[Tt]he|[Yy]our) )?[Hh]ouse\b/g, () => n);
+  }
+  if (n === "apartment")
+    return s
+      .replace(/\bim Haus\b/g, "in der Wohnung")
+      .replace(/\b([Bb]ei)m Haus\b/g, "$1 der Wohnung")
+      .replace(/\bzum Haus\b/g, "zur Wohnung")
+      .replace(/\bdem Haus\b/g, "der Wohnung")
+      .replace(/\b([Dd])as Haus\b/g, "$1ie Wohnung")
+      .replace(/\bdein Haus\b/g, "deine Wohnung")
+      .replace(/\bHaus\b/g, "Wohnung");
+  return s
+    .replace(/\bim Haus\b/g, () => `in ${n}`)
+    .replace(/\b([Bb]ei|zu)m Haus\b/g, (m, p) => `${p} ${n}`)
+    .replace(/\b(?:(?:[Dd]as|dem|dein) )?Haus\b/g, () => n);
+}
 function T(de, vars) {
   let s = SH_LANG === "de" ? de : SH_EN[de] ?? de;
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
@@ -2217,7 +2239,7 @@ class SafeHomeCard extends HTMLElement {
     const count = (z.state === "arming" || z.state === "pending") && z.delay_until
       ? ` <span class="zcount" data-zuntil="${esc(z.delay_until)}">${Math.max(0, Math.ceil((new Date(z.delay_until) - Date.now()) / 1000))}s</span>`
       : "";
-    const extra = z.state === "triggered" || z.state === "pending" ? z.trigger_cause || "" : [(z.follow || []).length ? T("mit der Wohnung") : "", z.schedule ? `${T("Zeitplan")} ${z.schedule}` : ""].filter(Boolean).join(" · ");
+    const extra = z.state === "triggered" || z.state === "pending" ? z.trigger_cause || "" : [(z.follow || []).length ? shMainArea(T("mit dem Haus"), this._hass?.states?.[this._entityId()]?.attributes?.main_area, SH_LANG) : "", z.schedule ? `${T("Zeitplan")} ${z.schedule}` : ""].filter(Boolean).join(" · ");
     const btn = (act, txt, ic, cls = "") => `<button class="zbtn ${cls}" data-action="zone:${act}:${e}">${icon(ic)}<span>${txt}</span></button>`;
     let btns = "";
     if (!z.entity_id) btns = "";

@@ -291,7 +291,7 @@ class SafeHomeController:
         """Name eines Bereichs für Meldungen und Berichte."""
         if area == "main":
             mode = self.armed_mode or self.active_mode
-            return f"{self.t('Wohnung')} ({self.ml(mode)})" if mode else self.t("Wohnung")
+            return f"{self.t('Haus')} ({self.ml(mode)})" if mode else self.t("Haus")
         zone = self.zones.get(area)
         return zone.name if zone else area
 
@@ -379,7 +379,7 @@ class SafeHomeController:
 
     def t(self, de: str, **kwargs) -> str:
         """Text in der Systemsprache von Home Assistant."""
-        return tr(self.hass, de, **kwargs)
+        return tr(self.hass, de, self.opt("main_area"), **kwargs)
 
     # -- Eigene Vorlagen und Sensornamen ------------------------------------
     @property
@@ -793,11 +793,11 @@ class SafeHomeController:
         return True
 
     async def _async_follow(self, mode: str | None, previous: str | None, delay: int = 0, skip_delay: bool = False) -> None:
-        """Teilbereiche mitnehmen, die „zusammen mit der Wohnung“ geschaltet werden."""
+        """Teilbereiche mitnehmen, die „zusammen mit dem Haus“ geschaltet werden."""
         for zone in list(self.zones.values()):
             try:
                 await zone.async_follow_house(mode, previous, delay, skip_delay)
-            except Exception:  # noqa: BLE001 – ein Teilbereich darf die Wohnung nie aufhalten
+            except Exception:  # noqa: BLE001 – ein Teilbereich darf das Haus nie aufhalten
                 _LOGGER.exception("Teilbereich %s konnte nicht mitgeschaltet werden", zone.name)
 
     async def async_disarm(self, source: str | None = None, manual: bool = False, follow: bool = True) -> None:
@@ -1001,7 +1001,7 @@ class SafeHomeController:
         return self.code_numeric_for("main")
 
     def area_name(self, area: str) -> str:
-        return self.zones[area].name if area in self.zones else self.t("Wohnung")
+        return self.zones[area].name if area in self.zones else self.t("Haus")
 
     @staticmethod
     def pin_status(pin: dict[str, Any], now: datetime) -> str:
@@ -1589,7 +1589,7 @@ class SafeHomeController:
 
         name = self.friendly(entity_id)
         if after == 0 and before > 0:
-            self._log("info", self.t("Alle haben die Wohnung verlassen (zuletzt {name})", name=name))
+            self._log("info", self.t("Alle haben das Haus verlassen (zuletzt {name})", name=name))
             self._cancel_night_rearm()
             if (
                 self.auto_mode
@@ -1701,7 +1701,7 @@ class SafeHomeController:
         nobody_home = bool(self.persons) and self.people_home == 0
         if nobody_home and self.opt(CONF_NIGHT_ONLY_HOME):
             # Niemand zuhause: kein Nachtmodus. Unterwegs bleibt; ist die Anlage aus, wird sie
-            # (mit aktiver Automatik) auf Unterwegs geschaltet, damit die leere Wohnung geschützt ist.
+            # (mit aktiver Automatik) auf Unterwegs geschaltet, damit das leere Haus geschützt ist.
             if self.state == S.DISARMED and self.auto_mode and self.opt(CONF_AUTO_ARM):
                 self._cancel_auto_arm()
                 self.hass.async_create_task(
@@ -1727,7 +1727,7 @@ class SafeHomeController:
         if not self.night_active or self.state != S.ARMED_NIGHT:
             return  # Unterwegs bleibt morgens selbstverständlich scharf
         if self.persons and self.people_home == 0:
-            # Niemand mehr da: die leere Wohnung nie unscharf lassen
+            # Niemand mehr da: das leere Haus nie unscharf lassen
             if self.auto_mode and self.opt(CONF_AUTO_ARM):
                 self.hass.async_create_task(
                     self.async_arm(MODE_AWAY, self.t("Automatik: Morgen – niemand zuhause"), skip_delay=True, auto=True)

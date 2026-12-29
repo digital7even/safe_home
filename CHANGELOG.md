@@ -2,10 +2,13 @@
 
 All notable changes to Safe Home. German version: [CHANGELOG.de.md](CHANGELOG.de.md)
 
-## 1.31.0 – New German wording
+## 1.32.0 – House, apartment or your own name
 
-### Changed
-- **German texts:** the area with *Home*, *Away* and *Night* is now called *Wohnung* instead of *Haus*. English texts, settings, entities and automations are unchanged.
+### New
+- **You decide what your main area is called:** *House*, *Apartment* or your own name, e.g. *Office*.
+  - Set it under *House → What is this area called?*, or in the first step of a new setup.
+  - The name is used on the page, on the cards, in messages, in the history and in the app (from 0.20.0).
+  - Without a choice the area is called *House*. Settings, entities and automations are unchanged.
 
 ## 1.30.0 – Settings reorganised, partitions together with the house
 

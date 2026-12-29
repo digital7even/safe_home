@@ -2,10 +2,13 @@
 
 Alle wichtigen Änderungen an Safe Home. English version: [CHANGELOG.md](CHANGELOG.md)
 
-## 1.31.0 – „Haus“ heißt jetzt „Wohnung“
+## 1.32.0 – Haus, Wohnung oder dein eigener Name
 
-### Geändert
-- **Wohnung statt Haus:** Der Bereich mit *Zuhause*, *Unterwegs* und *Nacht* heißt auf Deutsch jetzt überall *Wohnung* – in den Einstellungen, auf den Karten, im Verlauf und in den Meldungen. Einstellungen, Entitäten und Automationen bleiben unverändert.
+### Neu
+- **Du bestimmst, wie dein Hauptbereich heißt:** *Haus*, *Wohnung* oder ein eigener Name, z. B. *Büro*.
+  - Einstellen unter *Haus → Wie heißt dieser Bereich?*, bei einer neuen Einrichtung gleich im ersten Schritt.
+  - Der Name gilt auf der Seite, auf den Karten, in Meldungen, im Verlauf und in der App (ab 0.20.0).
+  - Ohne Auswahl heißt der Bereich *Haus*. Einstellungen, Entitäten und Automationen bleiben unverändert.
 
 ## 1.30.0 – Einstellungen neu geordnet, Teilbereiche zusammen mit dem Haus
 
