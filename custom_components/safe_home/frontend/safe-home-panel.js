@@ -3,7 +3,7 @@
  * Mit ❤️ entwickelt in Deutschland von Digital7even
  * https://github.com/digital7even
  */
-const PANEL_VERSION = "1.32.0";
+const PANEL_VERSION = "1.33.0";
 const P_LOGO = new URL("./logo-white.png", import.meta.url).href;
 const P_LOGO_COLOR = new URL("./logo.png", import.meta.url).href;
 
@@ -5250,7 +5250,23 @@ details.explain{margin-top:12px; border-radius:14px} details.explain > summary{p
 .box.coll:not(.open) .box-tt p.box-sum{display:block; -webkit-line-clamp:none; overflow:visible}
 .sen-n span{gap:3px} .sen-m{padding:8px 0}
 .pins .stable{overflow:visible} .pin-in .fb{min-width:0; flex:1 1 auto} .pin-row .pin-in{min-width:0} .pin-row.guest .pin-st{justify-self:start} .pin-row.guest .pin-areas{padding-left:0}
-
+/* ---------- Kopfzeile und Menü bleiben beim Scrollen stehen (1.33) ---------- */
+/* overflow:hidden würde „sticky“ aushebeln, clip nicht. Der Rand oben hält Platz für die Statusleiste des Handys. */
+:host{--sh-it:var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); --sh-ib:var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)); --sh-top:calc(66px + var(--sh-it))}
+.app{overflow:visible; overflow:clip}
+.top,.narrow .top,.app.is-narrow .top{position:sticky; top:0; z-index:6; box-sizing:border-box; height:var(--sh-top); padding-top:calc(6px + var(--sh-it)); padding-bottom:6px; background:#071538; border-bottom:0}
+.app.is-narrow{--sh-top:calc(56px + var(--sh-it))}
+.app.is-embed{--sh-top:0px; --sh-it:0px; --sh-ib:0px}
+.tabs,.narrow .tabs{position:sticky; top:calc(var(--sh-top) + 8px); z-index:5; background:#081a45}
+.tabs::before{content:""; position:absolute; z-index:-1; inset:-9px -100vw -8px; background:#071538; border-bottom:1px solid var(--sh-line); pointer-events:none}
+.body,.body.narrow,.is-embed .body{padding-top:8px; padding-bottom:calc(130px + var(--sh-ib))}
+.app{--sh-stick:calc(var(--sh-top) + 100px)}
+.box,.content > *{scroll-margin-top:var(--sh-stick)}
+.savebar{bottom:calc(20px + var(--sh-ib))}
+.toast-host{top:calc(var(--sh-top) + 96px)}
+:host([data-ha]) .tabs::before{background:var(--app-header-background-color, var(--primary-background-color))}
+/* Handy quer: zu wenig Höhe, nur die Kopfzeile bleibt stehen */
+@media (max-height:480px){.tabs,.narrow .tabs{position:relative; top:0} .app{--sh-stick:calc(var(--sh-top) + 12px)}}
 /* ---------- Home-Assistant-Design (Beta): Farben aus dem aktiven HA-Theme ---------- */
 :host([data-ha]){
   --sh-bg1:var(--primary-background-color); --sh-bg2:var(--secondary-background-color, var(--primary-background-color));

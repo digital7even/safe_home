@@ -2,6 +2,13 @@
 
 Alle wichtigen Änderungen an Safe Home. English version: [CHANGELOG.md](CHANGELOG.md)
 
+## 1.33.0 – Kopfzeile und Menü bleiben stehen
+
+### Behoben
+- **Einstellungsseite:** Kopfzeile und Menü bleiben beim Scrollen oben stehen. Bisher ließen sie sich aus dem Bild schieben.
+- **Handy:** Die Kopfzeile liegt nicht mehr unter der Statusleiste (Uhrzeit, Akku), und der Knopf *Speichern* nicht mehr hinter der Navigationsleiste.
+- Auf dem Handy im Querformat bleibt nur die Kopfzeile stehen, damit genug Platz für den Inhalt ist.
+
 ## 1.32.0 – Haus, Wohnung oder dein eigener Name
 
 ### Neu

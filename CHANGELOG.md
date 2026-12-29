@@ -2,6 +2,13 @@
 
 All notable changes to Safe Home. German version: [CHANGELOG.de.md](CHANGELOG.de.md)
 
+## 1.33.0 – Header and menu stay in place
+
+### Fixed
+- **Settings page:** the header and menu stay at the top while scrolling. Until now they could be scrolled out of view.
+- **Phone:** the header no longer sits under the status bar (time, battery), and the *Save* button no longer sits behind the navigation bar.
+- On a phone in landscape only the header stays in place, so there is enough room for the content.
+
 ## 1.32.0 – House, apartment or your own name
 
 ### New
